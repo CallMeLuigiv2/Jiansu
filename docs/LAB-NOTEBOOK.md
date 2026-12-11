@@ -223,3 +223,57 @@ any CUDA error ends the run; NVIDIA GPUs only.
 - **Large pages and memory latency** per L3 group.
 - **Free GPU memory under Windows:** how much the desktop keeps, which decides how
   many experts fit on the card.
+
+---
+
+## E15c, first piece: can the GPU wait on the CPU without the driver?
+
+**Date:** 2026-12-11. **Code:** `bench/memops_check.cpp`. No model, under a second of GPU work.
+**Check:** `docs/reviews/E15c-memops-check.md` (by a second model). Its bugs are fixed;
+the numbers below are from the corrected test.
+
+**Question:** the mailbox hand-off proposed in Alexandria's P01 (component C1)
+needs CUDA stream memory operations: the GPU writing a number into pinned host
+memory, and the GPU stream waiting until the CPU writes one. NVIDIA's CUDA 11.0
+documentation said these could not be enabled outside Linux. Do they work here?
+
+**Result (Windows build 26300, driver 610.88, RTX 4070, GPU idle in P8):**
+
+- The old support flag (`CAN_USE_STREAM_MEM_OPS_V1`) reads 0. The current API's
+  flags (64-bit operations, wait-NOR) read 1.
+- `cuStreamWriteValue32` into pinned, mapped host memory: works.
+- `cuStreamWaitValue32` on a flag in pinned host memory: works. With the queued
+  work already sent to the GPU, the stream held for 20 ms until the CPU wrote the
+  flag, then went on (8 of 8 runs).
+- **Round trip** (the CPU writes a flag; the queued GPU wait sees it; the GPU
+  writes back; the CPU sees the write; 1,984 timed trips per run): **median
+  4.1 us, p90 4.3 us, slowest trip 9 to 19 us, in 7 of 8 runs.** In the other run
+  the median was 23.5 us (slowest 304 us). The first version of the test, and the
+  checker's 5 runs of it, showed the same two modes (4.1 us in 17 of 18 runs,
+  about 23 us in one). The cause of the slow mode is not known yet.
+
+For comparison: E15a's full hand-off took 100 to 120 us, but it also moved 8 KiB
+each way and ran a kernel (about 6 us of GPU work). The round trip here is the
+**signalling** only; it replaces the driver wait, which is most of the 100 us.
+
+**Two things learned on the way:**
+
+- On Windows the driver collects queued GPU work and sends it only when
+  something forces it. Without a stream query after queuing, the GPU never saw
+  the waits and the test timed out.
+- Windows resets a display GPU whose queue seems stuck for about 2 s (TDR; known
+  Windows behaviour, not tested here). In the test, every wait can be released by
+  one write (they wait for "at least" a value) and every synchronize polls with a
+  deadline of at most 100 ms. An engine must never leave a wait pending between
+  tokens.
+
+**Fixed after the check:** the "held" test now sends the queued work to the GPU
+before it looks (before, it could pass even if the wait did nothing); waits use
+"at least" instead of "equal", so the release write really releases them; every
+synchronize has a deadline; the first trip of each batch is no longer counted.
+
+**Not measured yet (the rest of E15c):** the round trip while the GPU runs
+kernels and the CPU threads are busy; the hidden state moving through the
+mailbox; the 23 us mode (which core the waiting thread runs on is the first
+suspect); the same hand-off done with `cudaLaunchHostFunc` in a CUDA graph (how
+KTransformers does it); hardware-accelerated GPU scheduling on.
