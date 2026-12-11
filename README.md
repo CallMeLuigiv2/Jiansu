@@ -24,3 +24,7 @@ hand-off cost, measured on the first PC. Results: `docs/LAB-NOTEBOOK.md`.
 | `results/` | Raw output of every run, one JSON object per line |
 | `docs/LAB-NOTEBOOK.md` | Experiments run with this repository's code |
 | `docs/reviews/` | Reviews of the code by a second model |
+
+## Licence
+
+MIT, see `LICENSE`.
