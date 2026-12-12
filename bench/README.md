@@ -8,7 +8,7 @@ in `docs/LAB-NOTEBOOK.md`.
 | `e15a.cpp` | E15a | What a PC's RAM, GPU memory and PCIe link really do, and RAM shared between the CPU and copies | about 35 s |
 | `memops_check.cpp` | E15c, first piece | Whether the GPU can wait on a flag the CPU writes, without the driver (CUDA stream memory operations) | about 2 s |
 | `e15c.cpp` | E15c | What a CPU-GPU hand-off costs per layer, for five ways to signal and two ways to move the data | about 25 s |
-| `e15c_diag.cpp` | E15c-diag | Every layer of E15c's simulated token timed, slow tokens given causes; LP 0's interrupt counters; engine chains; power states; a second stream. `--only-a`, `--only-a2`, `--only-b`, `--only-c`, `--only-e`, `--only-f` pick one part | 15 s to 2 min per part |
+| `e15c_diag.cpp` | E15c-diag | Every layer of E15c's simulated token timed, slow tokens given causes; LP 0's interrupt counters; engine chains; power states; a second stream. `--only-a`, `--only-a2`, `--only-b`, `--only-c`, `--only-e`, `--only-f` pick one part; `--test-stall-ms N` sleeps N ms in one CPU layer once (checks the stall records) | 15 s to 2 min per part |
 | `lp0_poll.cpp` | E15c-diag | The round trip without the GPU's command queue (a kernel polls host memory), per LP; `--idle-trace` for LP 0 from an idle GPU | about 30 s |
 | `concur_check.cpp` | E15c-diag, E15d | Does work in a second stream (or a second context) run beside the first stream's? On the GPU's clock; since version 5 also copies beside a 50 ms kernel, on the CPU's clock | about 15 s |
 | `enqueue_cost.cpp` | E15c-diag | What queuing each kind of GPU operation, and each kind of layer, costs the CPU | about 1 s |

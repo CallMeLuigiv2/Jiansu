@@ -1818,7 +1818,7 @@ the other program.
 
 | Open | Test |
 |---|---|
-| What stopped the probe for 300 ms | Catch another (the error names the thread), or an admin trace across one (owner's call) |
+| What stopped the probe for 300 ms | Not seen again in five hours (below, E15d stall loop) |
 | Why a stream write costs about 25 us with HAGS on | HAGS-on admin trace, part A (owner's call) |
 | The kernel mailbox with HAGS off | The same cells with HAGS off (a restart, owner's call) |
 | Whether the 1.2 ms cap is a time slice, can be changed, or depends on priority | A documented setting; the polling kernel on a high-priority stream; frames with work near 1.2 ms |
@@ -1833,3 +1833,38 @@ the other program.
   command, 40 times.
 - A cell's median moves up to 327 us between runs.
 - Phases carry the GPU clock's 1 us step and the line-up's 1 us bound.
+
+## E15d stall loop: what stops the probe for tens of milliseconds, and twice for a second
+
+- Date: 2026-12-12, 03:15 to 08:22, the same boot as E15d (HAGS on, display asleep). No model.
+- What: E15d's stopping setting (high-priority workers, 12 heavy noise threads, all seven hand-off cells)
+  repeated in 607 passes (4,243 cells, 1.7 million simulated tokens) by `tools/stall_loop.py`; the probe now
+  gives slow tokens and failures a local clock time and writes the whole token when a GPU-side wait gives
+  up (checked against an injected 80 ms stall first).
+- Commands and data: `results/E15d-stall/` (`NOTES.md`; `python tools/stall_tables.py` gives every number).
+
+### Results
+
+1. E15d's 300 ms stop did not come back. Each loop failed once: a GPU-side wait gave up after 50 ms. The
+   recorded one was a worker pinned to LP 8 at priority 10, off the CPU for 64 ms in the middle of its job.
+2. Of 42 tokens over 20 ms in the second loop, 29 were a worker on LP 8 off the CPU for 13 to 50 ms
+   (once 64 ms) before or during its job: one to three 15.6 ms clock ticks. LP 8 takes few interrupts;
+   what runs there is not known.
+3. Some long tokens line up with the motherboard vendor's utility's 30 s PowerShell query (5 episodes within
+   1 s after a start, 1.3 expected) and three with the start of a minute; 30 of 42 with nothing logged.
+4. Twice a driver wait (`driver_sync` cells) took about a second, the main thread off the CPU throughout;
+   one ended 9 ms after a utility PowerShell start. Polling hand-offs never went over 70.3 ms.
+
+### Still open, and the test for each
+
+| Open | Test |
+|---|---|
+| What runs on LP 8 | An admin trace with context switches across a loop (owner's call); without admin, a loop with the workers off LP 8 |
+| Why a driver wait slept a second | An admin trace with GPU events (owner's call); a loop with the display on (owner's call) or with `--gpu-noise` |
+| What runs at whole minutes | The same trace |
+
+### Limits
+
+- One night, one setting, display asleep; loop 1 kept no records for clean passes. Timing matches are counts
+  against an even spread, partly chosen after seeing the data; what ran instead is inferred, not traced.
+

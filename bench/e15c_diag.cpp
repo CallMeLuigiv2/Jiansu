@@ -66,12 +66,31 @@
 
 using namespace probe;
 
-static const char* kProbeVersion = "e15c-diag-15";
+static const char* kProbeVersion = "e15c-diag-16";
 static const int kLayers = 21;
 static const unsigned kHiddenBytes = 8192;
 static const unsigned kHiddenFloats = kHiddenBytes / 4;
 static int kTailTokens = 500;
 static int g_nvml_every = 25;  // read the GPU clock after every Nth token (0: never)
+// Stall loop (E15d-stall): local clock times in the records, to line them up with Windows' logs.
+static double g_wall_us0 = 0;  // now_us() and the wall clock, read together at start
+static std::chrono::system_clock::time_point g_wall0;
+static std::string local_time(double us) {
+    auto tp = g_wall0 + std::chrono::duration_cast<std::chrono::system_clock::duration>(
+                            std::chrono::duration<double, std::micro>(us - g_wall_us0));
+    std::time_t tt = std::chrono::system_clock::to_time_t(tp);
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &tt);
+#else
+    localtime_r(&tt, &tm);
+#endif
+    long ms = (long)(std::chrono::duration_cast<std::chrono::milliseconds>(tp.time_since_epoch()).count() % 1000);
+    char b[32];
+    std::snprintf(b, sizeof b, "%02d:%02d:%02d.%03ld", tm.tm_hour, tm.tm_min, tm.tm_sec, ms);
+    return b;
+}
+static int g_test_stall_ms = 0;  // --test-stall-ms N: one CPU layer sleeps N ms, once (checks the stall records)
 static const int kWarmTokens = 10;
 static const int kCalSlot = 3 * kLayers;  // stamp slot used to line up the clocks
 
@@ -124,7 +143,8 @@ static void on_signal(int) {
         while (cu.StreamQuery(g_gpu->st) == kNotReady && now_us() - t0 < 500000) {
         }
     }
-    std::printf("{\"test\":\"done\",\"error\":%s}\n", jstr(why).c_str());
+    std::printf("{\"test\":\"done\",\"error\":%s,\"local_time\":\"%s\"}\n", jstr(why).c_str(),
+                local_time(now_us()).c_str());
     std::fflush(stdout);
     std::_Exit(3);  // not exit(): other threads may be inside the driver (review m3)
 }
@@ -766,6 +786,9 @@ struct Sim {
     size_t pre_bytes = (size_t)16 << 20;  // side by side: what the GPU reads before telling the CPU
     volatile uint64_t* cal = nullptr;     // calibrate_poll's GPU stamps
     CUdeviceptr dcal = 0;
+    std::string cell;    // this cell's name, token index and clock offset (GPU us - CPU us) at its start:
+    int k = -1;          // for the record written when a GPU-side wait gives up
+    double cal_off = 0;
 };
 
 static inline float pat(uint32_t seed, unsigned i) { return (float)((seed * 7919u + i * 31u) & 0xFFFFFu); }
@@ -869,6 +892,11 @@ static void cpu_layer(Sim& s, int l) {
     r.seen = now_us();
     double c0 = thread_cpu_us();
     r.lp = current_lp();
+    if (g_test_stall_ms > 0 && l == 2 && s.k == kWarmTokens + 10) {  // once: layer 2 of the 11th timed token
+        int ms = g_test_stall_ms;
+        g_test_stall_ms = -ms;
+        std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+    }
 #ifdef _WIN32
     if (s.confine_cb) {  // the interventions on the driver's callback thread, once per thread
         static thread_local bool done_once = false;
@@ -1018,6 +1046,42 @@ static CUgraphExec capture_mailbox(Sim& s, Mech m) {
     return r ? nullptr : ex;
 }
 
+// A GPU-side wait gave up (it waited 50 ms for the CPU's release): the token's whole record, times in us
+// from the token's start on the CPU clock, so it shows whether the CPU released late (and why) or the
+// GPU did not see a release made in time (the GPU's timer runs on while its work is off the GPU).
+static void dump_gave_up(Sim& s) {
+    const TokenRec& t = *s.cur;
+    auto G = [&](uint64_t ns) { return ns ? num((double)ns / 1000.0 - s.cal_off - t.t0, 1) : std::string("null"); };
+    auto C = [&](double us) { return us > 0 ? num(us - t.t0, 1) : std::string("null"); };
+    const Pool& p = *s.pool;
+    std::string L = "[";
+    for (int l = 0; l < kLayers; ++l) {
+        const LayerRec& r = t.L[l];
+        L += std::string(l ? "," : "") + "{\"l\":" + std::to_string(l) + ",\"gpu_work_done\":" + G(s.gst[3 * l]) +
+             ",\"gpu_signalled\":" + G(s.gst[3 * l + 1]) + ",\"cpu_saw_signal\":" + C(r.seen) +
+             ",\"cpu_done\":" + C(r.cpu_end) +
+             // store_lag is set by mailbox_cpu; a GPU-side wait exists only in the kernel mailbox cells, which use it
+             ",\"cpu_released\":" + (r.cpu_end > 0 ? num(r.cpu_end + r.store_lag - t.t0, 1) : std::string("null")) +
+             ",\"gpu_saw_release\":" + G(s.gst[3 * l + 2]) + ",\"gpu_copied_in\":" + G(s.gst[kCopiedSlot + l]) +
+             ",\"cpu_lp\":" + std::to_string(r.lp) + ",\"main_wait_gap\":" + num(r.wait_gap, 1) +
+             ",\"main_wait_off_cpu\":" + num(r.wait_off, 1) + ",\"cpu_thread_off_cpu\":" + num(r.cpu_off, 1) +
+             ",\"worker_max\":" + num(r.wmax, 1) + ",\"worker_start_skew\":" + num(r.wskew, 1) +
+             ",\"late_worker_lp\":" + std::to_string(r.late_lp) + ",\"late_worker_gap_before\":" + num(r.late_pre, 1) +
+             ",\"dispatcher_wait_gap\":" + num(r.run_gap, 1) + ",\"dispatcher_post\":" + num(r.post_gap, 1) +
+             ",\"worker_off_cpu_max\":" + num(r.wk_off, 1) + ",\"worker_off_cpu_lp\":" + std::to_string(r.wk_off_lp) +
+             ",\"release_store_lag\":" + num(r.store_lag, 1) + "}";
+    }
+    L += "]";
+    std::string lps = "[";
+    for (size_t i = 0; i < p.lps.size(); ++i) lps += (i ? "," : "") + std::to_string(p.lps[i]);
+    lps += "]";
+    std::printf("{\"test\":\"gpu_wait_gave_up\",\"cell\":\"%s\",\"k\":%d,\"local_time\":\"%s\",\"layer\":%u,"
+                "\"limit_ms\":%.0f,\"token_us\":%.1f,\"enqueue_us\":%.1f,\"worker_lps\":%s,\"layers\":%s}\n",
+                s.cell.c_str(), s.k - kWarmTokens, local_time(t.t0).c_str(), (unsigned)*s.g->timed_out,
+                kGpuWaitLimitNs / 1e6, t.total, t.enqueue, lps.c_str(), L.c_str());
+    std::fflush(stdout);
+}
+
 static void run_token(Sim& s, Mech m, CUgraphExec ex) {
     Gpu& g = *s.g;
     TokenRec& t = *s.cur;
@@ -1088,7 +1152,10 @@ static void run_token(Sim& s, Mech m, CUgraphExec ex) {
     }
     t.total = now_us() - t.t0;
     drain_or_die(g, 200000, "token end");
-    if (*g.timed_out) fatal("a GPU-side wait gave up (layer " + std::to_string(*g.timed_out) + ")");
+    if (*g.timed_out) {
+        dump_gave_up(s);
+        fatal("a GPU-side wait gave up (layer " + std::to_string(*g.timed_out) + ")");
+    }
     for (int l = 0; l < kLayers; ++l) {
         t.gdone[l] = s.gst[3 * l];
         t.gdown[l] = s.gst[3 * l + 1];
@@ -1370,9 +1437,9 @@ static void analyse(const std::string& cell, const std::vector<TokenRec>& toks, 
                    ",\"layer_launch_off_cpu_us\":" + num(r.launch_off, 1) + ",\"worst_layer_share\":" + num(share, 2) +
                    ",\"worst_phase_cause\":\"" + phase_cause + "\",\"cause\":\"" + cause + "\"";
         }
-        std::printf("{\"test\":\"slow_token\",\"cell\":\"%s\",\"k\":%zu,\"t_ms\":%.2f,\"us\":%.1f,"
+        std::printf("{\"test\":\"slow_token\",\"cell\":\"%s\",\"k\":%zu,\"local_time\":\"%s\",\"t_ms\":%.2f,\"us\":%.1f,"
                     "\"excess_us\":%.1f,\"sm_mhz\":%u,\"after_nvml\":%s,\"enqueue_us\":%.1f%s,\"excess_by_phase_us\":%s}\n",
-                    cell.c_str(), k, (t.t0 - cell_t0) / 1000, t.total, t.total - med, t.sm_mhz,
+                    cell.c_str(), k, local_time(t.t0).c_str(), (t.t0 - cell_t0) / 1000, t.total, t.total - med, t.sm_mhz,
                     t.after_nvml ? "true" : "false", t.enqueue, wdet.c_str(), exs.c_str());
     }
     slow_times += "]";
@@ -1527,6 +1594,8 @@ static void tail_cell(Sim& s, int n_lp, const std::string& variant, Mech m, bool
     ci.nvml_every = g_nvml_every;
     ci.c0s = calibrate(s);
     ci.c0 = calibrate_poll(s);
+    s.cell = cell;
+    s.cal_off = ci.c0.off;
     reset_hidden(s);
     s.read_ideal = m == HOST_FUNC;
     s.confine_cb = m == HOST_FUNC && (s.confine_mask != 0 || s.cb_ideal >= 0);
@@ -1536,6 +1605,7 @@ static void tail_cell(Sim& s, int n_lp, const std::string& variant, Mech m, bool
     g_pdh.start();
     for (int k = 0; k < kTailTokens + kWarmTokens; ++k) {
         s.cur = &toks[k];
+        s.k = k;
         run_token(s, m, ex);
         // NVML goes through the kernel driver: only every Nth token, and its cost is kept (review M1)
         if (g_nvml_every > 0 && k % g_nvml_every == 0) {
@@ -1546,6 +1616,7 @@ static void tail_cell(Sim& s, int n_lp, const std::string& variant, Mech m, bool
         }
         toks[k].sm_mhz = mhz;  // the last reading
     }
+    s.k = -1;  // outside the timed tokens (calibration, other parts): no token index
     Counters c = g_pdh.stop(n_lp);
     ci.c1 = calibrate_poll(s);
     ci.c1s = calibrate(s);
@@ -2042,6 +2113,8 @@ static void dose_test(Sim& s, Gpu& g, int n_lp) {
 // ======================================================================= main
 
 int main(int argc, char** argv) {
+    g_wall_us0 = now_us();
+    g_wall0 = std::chrono::system_clock::now();
     bool do_a = true, do_b = true, do_c = true, do_a2 = true, do_d = false, do_e = false, do_f = false;
     std::string cells_arg = "mg,mb,hf,ds,ce", variants_arg = "base,high_priority,six_workers", noise_arg = "0";
     std::string gpu_noise_arg = "0";
@@ -2053,6 +2126,7 @@ int main(int argc, char** argv) {
         if (a == "--gpu-noise" && i + 1 < argc) gpu_noise_arg = argv[++i];
         if (a == "--tokens" && i + 1 < argc) kTailTokens = std::max(10, std::atoi(argv[++i]));
         if (a == "--nvml-every" && i + 1 < argc) g_nvml_every = std::max(0, std::atoi(argv[++i]));
+        if (a == "--test-stall-ms" && i + 1 < argc) g_test_stall_ms = std::max(0, std::atoi(argv[++i]));
         if (a == "--only-a") do_b = do_c = do_a2 = false;
         if (a == "--only-a2") do_a = do_b = do_c = false;
         if (a == "--only-b") do_a = do_c = do_a2 = false;
@@ -2354,6 +2428,8 @@ int main(int argc, char** argv) {
         gpu_state("after_tails");
     }
     background_cpu("end", 1.0);
+    if (g_test_stall_ms > 0)  // it fires at layer 2 of the 11th timed token of the first cell that has one
+        std::printf("{\"test\":\"note\",\"warning\":\"--test-stall-ms did not fire (no cell ran 11 timed tokens)\"}\n");
     std::printf("{\"test\":\"done\",\"sink\":%llu}\n", (unsigned long long)g_sink.load());
     return 0;
 }

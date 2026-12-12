@@ -1,0 +1,79 @@
+== loop 1 (summaries only)
+passes 244, failed 1, cells 1703, tokens 681200
+  pass 23 (started 2026-12-12 03:26:46): a GPU-side wait gave up (layer 3)
+  cells whose longest token is over 20 ms: 22
+  pass 90 (started 2026-12-12 03:59:38) driver_sync+side: longest token 1075.2 ms
+
+== loop 2 (probe 44aa5c41db872288 )
+passes 363, failed 1, cells 2540, tokens 1016000
+slow tokens (over 1.5 x the cell's median): 140; by cause [('worker_off_cpu_before_its_job', 88), ('worker_off_cpu_during_its_job', 42), ('cpu_layer_thread_off_cpu', 7), ('main_thread_off_cpu_while_waiting', 2), ('cpu_layer_slow_while_running', 1)]
+clock drift in the 362 fused_mailbox_graph+side cells: 5.25 to 6.78 ppm
+the failure: 06:42:37.934 fused_mailbox_graph+side token 355: the GPU's wait for layer index 8 gave up after 50 ms
+  that layer: GPU signalled at 2473.3 us, CPU saw it at 2458.8, CPU released at 67008.8; slowest worker 64545.3 us, off the CPU 64452.7 us on LP 8; the layer's thread off the CPU -11.4 us; the next layer's GPU work done at 52621.6 us
+
+tokens over 20 ms: 42 (the failed one included); local time, ms, cell, cause, LP (the late or off-CPU worker's; else the layer thread's), that thread's off-CPU ms (late start: its gap before the start), seconds since the last poller start
+  05:24:49.675    23.9  fused_mailbox_graph                worker_off_cpu_before_its_job        LP  8 off    15.3  +23.0 s
+  05:24:51.674    29.5  fused_mailbox_graph                worker_off_cpu_before_its_job        LP  8 off    20.2  +25.0 s
+  05:27:55.029    23.9  driver_sync+side                   worker_off_cpu_before_its_job        LP  8 off    17.2  +28.4 s
+  05:30:30.843    22.8  kernel_mailbox_graph+side          worker_off_cpu_during_its_job        LP  8 off    16.2  + 4.0 s
+  05:31:02.953    26.5  fused_mailbox_graph+side           worker_off_cpu_before_its_job        LP  8 off    20.3  + 6.2 s
+  05:43:25.051    24.7  kernel_mailbox_graph               worker_off_cpu_before_its_job        LP  8 off    16.4  +28.1 s
+  05:47:02.745    23.7  fused_mailbox_graph                worker_off_cpu_during_its_job        LP  8 off    14.9  + 5.6 s
+  05:49:07.430    24.0  driver_sync+side                   worker_off_cpu_during_its_job        LP  8 off    17.2  +10.3 s
+  05:49:39.396    23.6  kernel_mailbox_graph+side          worker_off_cpu_before_its_job        LP  8 off    17.6  +12.3 s
+  06:02:28.838    56.9  driver_sync                        worker_off_cpu_before_its_job        LP  8 off    47.6  + 1.4 s
+  06:10:00.004    21.9  driver_sync                        worker_off_cpu_before_its_job        LP  8 off    13.1  + 2.6 s
+  06:14:00.008    24.3  driver_sync                        worker_off_cpu_during_its_job        LP  8 off    15.0  + 2.5 s
+  06:21:26.449  1161.9  driver_sync                        main_thread_off_cpu_while_waiting    LP  2 off  1152.9  +28.8 s
+  06:22:43.886    31.4  driver_sync+side                   worker_off_cpu_before_its_job        LP 16 off    24.8  +16.2 s
+  06:26:07.025    24.4  fused_mailbox_graph                worker_off_cpu_before_its_job        LP  8 off    16.1  + 9.3 s
+  06:33:20.905    34.8  driver_sync                        worker_off_cpu_before_its_job        LP  8 off    25.8  +23.0 s
+  06:36:26.828    23.1  kernel_mailbox_graph               worker_off_cpu_during_its_job        LP  8 off    14.8  +28.9 s
+  06:39:01.794    28.8  fused_mailbox_graph                worker_off_cpu_during_its_job        LP  8 off    20.0  + 3.8 s
+  06:42:37.934    70.3  fused_mailbox_graph+side (failed)  worker_off_cpu_during_its_job        LP  8 off    64.5  + 9.9 s
+  06:47:14.437    24.4  mailbox_graph                      worker_off_cpu_before_its_job        LP  8 off    15.3  +16.3 s
+  06:51:52.335    44.9  driver_sync+side                   cpu_layer_thread_off_cpu             LP  2 off    38.4  +24.1 s
+  06:56:45.317    21.5  fused_mailbox_graph                worker_off_cpu_before_its_job        LP 16 off    13.1  +17.1 s
+  07:00:35.099    58.5  mailbox_graph                      worker_off_cpu_before_its_job        LP  8 off    49.6  + 6.8 s
+  07:01:06.837    27.5  kernel_mailbox_graph               worker_off_cpu_during_its_job        LP 10 off    19.0  + 8.5 s
+  07:10:29.402    27.6  kernel_mailbox_graph               worker_off_cpu_before_its_job        LP 16 off    18.7  + 0.9 s
+  07:11:24.522    38.3  mailbox_graph                      main_thread_off_cpu_while_waiting    LP  2 off    28.7  +26.0 s
+  07:13:29.343    39.8  kernel_mailbox_graph               worker_off_cpu_before_its_job        LP  8 off    31.3  + 0.8 s
+  07:18:07.382    37.7  kernel_mailbox_graph+side          cpu_layer_thread_off_cpu             LP  2 off    30.9  + 8.7 s
+  07:27:51.295    22.7  fused_mailbox_graph                worker_off_cpu_before_its_job        LP  8 off    14.5  +22.4 s
+  07:30:59.169    34.4  fused_mailbox_graph+side           worker_off_cpu_during_its_job        LP  8 off    28.0  + 0.3 s
+  07:42:16.633    22.5  kernel_mailbox_graph+side          worker_off_cpu_during_its_job        LP  8 off    16.1  +17.6 s
+  07:46:56.224    42.1  driver_sync                        worker_off_cpu_before_its_job        LP  8 off    33.6  +27.1 s
+  07:49:55.228    38.9  driver_sync                        cpu_layer_thread_off_cpu             LP  2 off    30.1  +26.1 s
+  08:01:16.653    23.3  driver_sync                        worker_off_cpu_before_its_job        LP  8 off    14.5  +17.3 s
+  08:03:49.884    40.9  mailbox_graph                      worker_off_cpu_before_its_job        LP  8 off    31.8  +20.6 s
+  08:06:55.979    39.8  fused_mailbox_graph                worker_off_cpu_before_its_job        LP  8 off    31.5  +26.4 s
+  08:09:00.007    23.5  kernel_mailbox_graph+side          worker_off_cpu_before_its_job        LP  8 off    16.9  + 0.5 s
+  08:12:30.230    37.2  fused_mailbox_graph+side           worker_off_cpu_during_its_job        LP 16 off    30.2  + 0.5 s
+  08:12:30.268    22.0  fused_mailbox_graph+side           worker_off_cpu_during_its_job        LP  6 off    12.3  + 0.6 s
+  08:12:30.677    28.2  fused_mailbox_graph+side           worker_off_cpu_before_its_job        LP  4 off    21.4  + 1.0 s
+  08:14:38.061    23.3  driver_sync                        cpu_layer_thread_off_cpu             LP  2 off    14.6  + 8.6 s
+  08:16:42.839    38.3  kernel_mailbox_graph               worker_off_cpu_before_its_job        LP  8 off    30.2  +13.3 s
+  LP 8, off the CPU during its job, in long tokens: 9: [14.8, 14.9, 15.0, 16.1, 16.2, 17.2, 20.0, 28.0, 64.5] ms
+  LP 8, late start (its gap before the start), in long tokens: 20: [13.1, 14.5, 14.5, 15.3, 15.3, 16.1, 16.4, 16.9, 17.2, 17.6, 20.2, 20.3, 25.8, 30.2, 31.3, 31.5, 31.8, 33.6, 47.6, 49.6] ms
+  by cause and LP: [(('cpu_layer_thread_off_cpu', 2), 4), (('main_thread_off_cpu_while_waiting', 2), 2), (('worker_off_cpu_before_its_job', 4), 1), (('worker_off_cpu_before_its_job', 8), 20), (('worker_off_cpu_before_its_job', 16), 3), (('worker_off_cpu_during_its_job', 6), 1), (('worker_off_cpu_during_its_job', 8), 9), (('worker_off_cpu_during_its_job', 10), 1), (('worker_off_cpu_during_its_job', 16), 1)]
+
+worker starts over 1 ms late, all cells: 687; by the late worker's LP [(4, 34), (6, 11), (8, 195), (10, 12), (12, 63), (14, 255), (16, 38), (18, 5), (20, 68), (22, 6)]
+slow tokens, worker off the CPU before its job, by LP: [(4, 3), (8, 73), (14, 4), (16, 7), (22, 1)] (LP 8: 73 of 88)
+slow tokens, worker off the CPU during its job, by LP: [(4, 2), (6, 1), (8, 23), (10, 1), (14, 8), (16, 5), (20, 1), (22, 1)] (LP 8: 23 of 42)
+
+poller console starts in loop 2: 364, intervals (s): [(30, 361), (25, 1), (5, 1)]
+  long tokens starting within 1 s after a start: 7 of 42; uniform over 30 s would give 1.4 (P(>= 7) = 0.000622, tokens counted one by one)
+  long tokens starting within 5 s after a start: 12 of 42; uniform over 30 s would give 7.0 (P(>= 12) = 0.0533, tokens counted one by one)
+  as episodes (tokens under 2 s apart counted once): 39 episodes, 5 within 1 s after a start; uniform would give 1.3 (P(>= 5) = 0.0107)
+  seconds since the last start, 5 s bins: [(0, 12), (5, 8), (10, 3), (15, 5), (20, 5), (25, 9)]
+
+blocked-process events in loop 2: 205; 174 of them 1.2 s (+-0.2) after a whole minute, in 174 distinct minutes of 181
+  long tokens starting within 10 ms after a whole minute: 3 of 42 (['06:10:00.004', '06:14:00.008', '08:09:00.007']); uniform would give 0.0070 (P(>= 3) = 5.7e-08); of them within 5 s after a utility start: 3
+  long tokens neither within 5 s after a utility start nor at a whole minute: 30 of 42
+
+longest token per cell kind, both loops (ms; loop 1's failed token not recorded): {'driver_sync': 1161.9, 'driver_sync+side': 1075.2, 'fused_mailbox_graph': 39.8, 'fused_mailbox_graph+side': 70.3, 'kernel_mailbox_graph': 39.8, 'kernel_mailbox_graph+side': 37.7, 'mailbox_graph': 58.5}
+
+stalls of a second or more:
+  loop 2 pass 120 driver_sync: token from 06:21:26.449 for 1161.9 ms (phase signal of layer 16: 1152.8 ms; main thread off the CPU 1152.9 ms while waiting); the token ended about 6:21:27.610935; the next poller console start 6:21:27.602000 (-9 ms from the token's end)
+  loop 1 pass 90 driver_sync+side: one token of 1075.2 ms; in loop 2 this cell's slow tokens came 21.0 to 23.4 s after the probe started, so about 3:59:59 to 4:00:02; poller console starts then: []

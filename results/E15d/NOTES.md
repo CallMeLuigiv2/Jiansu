@@ -208,7 +208,7 @@ for another program.
 
 | question | way to test |
 |---|---|
-| What stopped the probe for 300 ms | catch another (the probe now names the thread), or an admin trace across one (owner's call) |
+| What stopped the probe for 300 ms | not seen again in a five-hour loop of the same setting (607 passes); the loop found the same kind of stop at 13 to 65 ms, mostly a worker on LP 8 kept off the CPU, and two driver waits of about a second: `results/E15d-stall/NOTES.md` |
 | Why a stream write costs about 25 us with HAGS on | HAGS-on admin trace, part A (`tools/admin_trace_hags.ps1`; owner's call) |
 | The kernel mailbox with HAGS off | the same cells after a restart with HAGS off (owner's call) |
 | Is the 1.2 ms cap a time slice, can it be changed, and does priority change it | look for a documented setting; a run with a high-priority stream for the polling kernel; frames of 5 to 7 reads (work near 1.2 ms) |

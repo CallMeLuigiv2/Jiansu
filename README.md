@@ -24,13 +24,15 @@ probe that takes one queue operation apart. E15d: the hand-off without the
 GPU's queue (fastest, but it takes GPU time from other programs), side-by-side
 layers (about 2,300 us per simulated token saved), copies beside a kernel, and
 what stops a pinned CPU thread (slow firmware-TPM random-bytes requests stopped
-every core for about 1.7 ms). Results: `docs/LAB-NOTEBOOK.md`.
+every core for about 1.7 ms). The E15d stall loop (five hours of one setting):
+a pinned worker loses its processor for 13 to 65 ms, mostly on one processor,
+and a driver wait twice slept about a second. Results: `docs/LAB-NOTEBOOK.md`.
 
 | Here | What |
 |---|---|
 | `docs/research/` | How existing tools probe and tune (R10), with its check; short research notes for E15c-diag (`R-diag-*`) |
 | `bench/` | The probes (E15a, E15c, E15c-diag, E15c-hags, E15d): source, build, how to run them |
-| `tools/` | Rebuilding the GPU kernels; summarising the runs (`e15c_diag_tables.py`, `hags_compare.py`, `wait_anatomy_tables.py`, `e15d_tables.py`); optional admin-only kernel traces (`admin_trace.ps1`, HAGS off; `admin_trace_hags.ps1`, HAGS on) and the scripts that read them (`tools/admin_trace/`) |
+| `tools/` | Rebuilding the GPU kernels; summarising the runs (`e15c_diag_tables.py`, `hags_compare.py`, `wait_anatomy_tables.py`, `e15d_tables.py`, `stall_tables.py`); repeating one probe setting to catch rare stalls (`stall_loop.py`); optional admin-only kernel traces (`admin_trace.ps1`, HAGS off; `admin_trace_hags.ps1`, HAGS on) and the scripts that read them (`tools/admin_trace/`) |
 | `results/` | Raw output of every run, one JSON object per line |
 | `docs/LAB-NOTEBOOK.md` | Experiments run with this repository's code |
 | `docs/reviews/` | Reviews of the code by a second model |
