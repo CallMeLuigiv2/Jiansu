@@ -235,7 +235,7 @@ inline Topology read_topology() {
     return t;
 }
 
-inline void pin_to(int lp) {
+inline bool pin_to(int lp) {  // false: the OS refused (e.g. no such LP)
 #ifdef _WIN32
     DWORD_PTR mask;
     if (lp >= 0) {
@@ -244,7 +244,7 @@ inline void pin_to(int lp) {
         DWORD_PTR sys;
         GetProcessAffinityMask(GetCurrentProcess(), &mask, &sys);
     }
-    SetThreadAffinityMask(GetCurrentThread(), mask);
+    return SetThreadAffinityMask(GetCurrentThread(), mask) != 0;
 #else
     cpu_set_t s;
     CPU_ZERO(&s);
@@ -253,7 +253,7 @@ inline void pin_to(int lp) {
     } else {
         for (unsigned i = 0; i < std::thread::hardware_concurrency(); ++i) CPU_SET(i, &s);
     }
-    pthread_setaffinity_np(pthread_self(), sizeof(s), &s);
+    return pthread_setaffinity_np(pthread_self(), sizeof(s), &s) == 0;
 #endif
 }
 
@@ -336,6 +336,11 @@ struct Cu {
     CUresult (*GraphExecDestroy)(CUgraphExec);
     CUresult (*GraphDestroy)(CUgraph);
     CUresult (*CtxGetFlags)(unsigned*);
+    CUresult (*StreamCreateWithPriority)(CUstream*, unsigned, int);
+    CUresult (*CtxGetStreamPriorityRange)(int*, int*);
+    CUresult (*CtxCreate)(CUcontext*, unsigned, CUdevice);
+    CUresult (*ModuleLoadDataOpt)(CUmodule*, const void*);  // cuModuleLoadData, for a second context
+    CUresult (*CtxDestroy)(CUcontext);
 };
 inline Cu cu;
 
@@ -404,6 +409,11 @@ inline bool load_driver() {
     *(void**)&cu.GraphExecDestroy = sym(lib, "cuGraphExecDestroy");
     *(void**)&cu.GraphDestroy = sym(lib, "cuGraphDestroy");
     *(void**)&cu.CtxGetFlags = sym(lib, "cuCtxGetFlags");
+    *(void**)&cu.StreamCreateWithPriority = sym(lib, "cuStreamCreateWithPriority");
+    *(void**)&cu.CtxGetStreamPriorityRange = sym(lib, "cuCtxGetStreamPriorityRange");
+    *(void**)&cu.CtxCreate = sym(lib, "cuCtxCreate_v2");
+    *(void**)&cu.ModuleLoadDataOpt = sym(lib, "cuModuleLoadData");
+    *(void**)&cu.CtxDestroy = sym(lib, "cuCtxDestroy_v2");
     return ok;
 }
 

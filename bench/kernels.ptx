@@ -207,4 +207,282 @@ $L__BB3_2:
 	ret;
 
 }
+	// .globl	tiny_stamp_kernel
+.visible .entry tiny_stamp_kernel(
+	.param .u64 tiny_stamp_kernel_param_0,
+	.param .u64 tiny_stamp_kernel_param_1
+)
+{
+	.reg .pred 	%p<2>;
+	.reg .f32 	%f<3>;
+	.reg .b32 	%r<2>;
+	.reg .b64 	%rd<6>;
+
+
+	ld.param.u64 	%rd1, [tiny_stamp_kernel_param_0];
+	ld.param.u64 	%rd2, [tiny_stamp_kernel_param_1];
+	mov.u32 	%r1, %tid.x;
+	setp.ne.s32 	%p1, %r1, 0;
+	@%p1 bra 	$L__BB4_2;
+
+	cvta.to.global.u64 	%rd4, %rd1;
+	cvta.to.global.u64 	%rd5, %rd2;
+	ld.global.f32 	%f1, [%rd4];
+	add.f32 	%f2, %f1, 0f3F800000;
+	st.global.f32 	[%rd4], %f2;
+	// begin inline asm
+	mov.u64 %rd3, %globaltimer;
+	// end inline asm
+	st.global.u64 	[%rd5], %rd3;
+
+$L__BB4_2:
+	ret;
+
+}
+	// .globl	copy_stamp_kernel
+.visible .entry copy_stamp_kernel(
+	.param .u64 copy_stamp_kernel_param_0,
+	.param .u64 copy_stamp_kernel_param_1,
+	.param .u32 copy_stamp_kernel_param_2,
+	.param .u64 copy_stamp_kernel_param_3
+)
+{
+	.reg .pred 	%p<3>;
+	.reg .b32 	%r<14>;
+	.reg .b64 	%rd<11>;
+
+
+	ld.param.u64 	%rd1, [copy_stamp_kernel_param_0];
+	ld.param.u64 	%rd2, [copy_stamp_kernel_param_1];
+	ld.param.u32 	%r2, [copy_stamp_kernel_param_2];
+	ld.param.u64 	%rd3, [copy_stamp_kernel_param_3];
+	mov.u32 	%r3, %ntid.x;
+	mov.u32 	%r4, %ctaid.x;
+	mov.u32 	%r5, %tid.x;
+	mad.lo.s32 	%r1, %r4, %r3, %r5;
+	setp.ne.s32 	%p1, %r1, 0;
+	@%p1 bra 	$L__BB5_2;
+
+	cvta.to.global.u64 	%rd5, %rd3;
+	// begin inline asm
+	mov.u64 %rd4, %globaltimer;
+	// end inline asm
+	st.global.u64 	[%rd5], %rd4;
+
+$L__BB5_2:
+	setp.ge.u32 	%p2, %r1, %r2;
+	@%p2 bra 	$L__BB5_4;
+
+	cvta.to.global.u64 	%rd6, %rd2;
+	mul.wide.u32 	%rd7, %r1, 16;
+	add.s64 	%rd8, %rd6, %rd7;
+	cvta.to.global.u64 	%rd9, %rd1;
+	add.s64 	%rd10, %rd9, %rd7;
+	ld.global.nc.v4.u32 	{%r6, %r7, %r8, %r9}, [%rd10];
+	st.global.v4.u32 	[%rd8], {%r6, %r7, %r8, %r9};
+
+$L__BB5_4:
+	ret;
+
+}
+	// .globl	stamp_kernel
+.visible .entry stamp_kernel(
+	.param .u64 stamp_kernel_param_0
+)
+{
+	.reg .pred 	%p<2>;
+	.reg .b32 	%r<2>;
+	.reg .b64 	%rd<4>;
+
+
+	ld.param.u64 	%rd1, [stamp_kernel_param_0];
+	mov.u32 	%r1, %tid.x;
+	setp.ne.s32 	%p1, %r1, 0;
+	@%p1 bra 	$L__BB6_2;
+
+	cvta.to.global.u64 	%rd3, %rd1;
+	// begin inline asm
+	mov.u64 %rd2, %globaltimer;
+	// end inline asm
+	st.global.u64 	[%rd3], %rd2;
+
+$L__BB6_2:
+	ret;
+
+}
+	// .globl	copy_stamp_end_kernel
+.visible .entry copy_stamp_end_kernel(
+	.param .u64 copy_stamp_end_kernel_param_0,
+	.param .u64 copy_stamp_end_kernel_param_1,
+	.param .u32 copy_stamp_end_kernel_param_2,
+	.param .u64 copy_stamp_end_kernel_param_3
+)
+{
+	.reg .pred 	%p<3>;
+	.reg .b32 	%r<11>;
+	.reg .b64 	%rd<11>;
+
+
+	ld.param.u64 	%rd1, [copy_stamp_end_kernel_param_0];
+	ld.param.u64 	%rd2, [copy_stamp_end_kernel_param_1];
+	ld.param.u32 	%r2, [copy_stamp_end_kernel_param_2];
+	ld.param.u64 	%rd3, [copy_stamp_end_kernel_param_3];
+	mov.u32 	%r1, %tid.x;
+	setp.ge.u32 	%p1, %r1, %r2;
+	@%p1 bra 	$L__BB7_2;
+
+	cvta.to.global.u64 	%rd4, %rd1;
+	cvta.to.global.u64 	%rd5, %rd2;
+	mul.wide.u32 	%rd6, %r1, 16;
+	add.s64 	%rd7, %rd5, %rd6;
+	add.s64 	%rd8, %rd4, %rd6;
+	ld.global.nc.v4.u32 	{%r3, %r4, %r5, %r6}, [%rd8];
+	st.global.v4.u32 	[%rd7], {%r3, %r4, %r5, %r6};
+
+$L__BB7_2:
+	membar.sys;
+	bar.sync 	0;
+	setp.ne.s32 	%p2, %r1, 0;
+	@%p2 bra 	$L__BB7_4;
+
+	// begin inline asm
+	mov.u64 %rd9, %globaltimer;
+	// end inline asm
+	cvta.to.global.u64 	%rd10, %rd3;
+	st.global.u64 	[%rd10], %rd9;
+
+$L__BB7_4:
+	ret;
+
+}
+	// .globl	spin_kernel
+.visible .entry spin_kernel(
+	.param .u64 spin_kernel_param_0
+)
+{
+	.reg .pred 	%p<3>;
+	.reg .b32 	%r<4>;
+	.reg .b64 	%rd<7>;
+
+
+	ld.param.u64 	%rd3, [spin_kernel_param_0];
+	mov.u32 	%r1, %tid.x;
+	mov.u32 	%r2, %ctaid.x;
+	or.b32  	%r3, %r2, %r1;
+	setp.ne.s32 	%p1, %r3, 0;
+	@%p1 bra 	$L__BB8_3;
+
+	min.u64 	%rd1, %rd3, 400000000;
+	// begin inline asm
+	mov.u64 %rd4, %globaltimer;
+	// end inline asm
+
+$L__BB8_2:
+	// begin inline asm
+	mov.u64 %rd5, %globaltimer;
+	// end inline asm
+	sub.s64 	%rd6, %rd5, %rd4;
+	setp.lt.u64 	%p2, %rd6, %rd1;
+	@%p2 bra 	$L__BB8_2;
+
+$L__BB8_3:
+	ret;
+
+}
+	// .globl	poll_kernel
+.visible .entry poll_kernel(
+	.param .u64 poll_kernel_param_0,
+	.param .u64 poll_kernel_param_1,
+	.param .u64 poll_kernel_param_2,
+	.param .u32 poll_kernel_param_3,
+	.param .u64 poll_kernel_param_4
+)
+{
+	.reg .pred 	%p<11>;
+	.reg .b32 	%r<20>;
+	.reg .b64 	%rd<20>;
+
+
+	ld.param.u64 	%rd8, [poll_kernel_param_0];
+	ld.param.u64 	%rd9, [poll_kernel_param_1];
+	ld.param.u64 	%rd10, [poll_kernel_param_2];
+	ld.param.u32 	%r6, [poll_kernel_param_3];
+	ld.param.u64 	%rd11, [poll_kernel_param_4];
+	cvta.to.global.u64 	%rd1, %rd11;
+	cvta.to.global.u64 	%rd2, %rd10;
+	mov.u32 	%r7, %ctaid.x;
+	mov.u32 	%r8, %tid.x;
+	or.b32  	%r9, %r7, %r8;
+	setp.ne.s32 	%p1, %r9, 0;
+	@%p1 bra 	$L__BB9_10;
+
+	// begin inline asm
+	mov.u64 %rd12, %globaltimer;
+	// end inline asm
+	ld.volatile.global.u32 	%r11, [%rd2];
+	setp.ne.s32 	%p2, %r11, 0;
+	mov.u32 	%r19, 0;
+	@%p2 bra 	$L__BB9_9;
+	bra.uni 	$L__BB9_2;
+
+$L__BB9_9:
+	st.global.u32 	[%rd1], %r19;
+	membar.sys;
+	bra.uni 	$L__BB9_10;
+
+$L__BB9_2:
+	cvta.to.global.u64 	%rd4, %rd9;
+	cvta.to.global.u64 	%rd5, %rd8;
+	mov.u32 	%r17, %r6;
+	mov.u64 	%rd19, %rd12;
+
+$L__BB9_3:
+	// begin inline asm
+	mov.u64 %rd13, %globaltimer;
+	// end inline asm
+	sub.s64 	%rd14, %rd13, %rd12;
+	setp.gt.u64 	%p3, %rd14, 400000000;
+	@%p3 bra 	$L__BB9_9;
+
+$L__BB9_5:
+	ld.volatile.global.u32 	%r13, [%rd5];
+	sub.s32 	%r14, %r13, %r17;
+	setp.gt.s32 	%p4, %r14, -1;
+	@%p4 bra 	$L__BB9_8;
+
+	// begin inline asm
+	mov.u64 %rd15, %globaltimer;
+	// end inline asm
+	ld.volatile.global.u32 	%r15, [%rd2];
+	setp.eq.s32 	%p5, %r15, 0;
+	sub.s64 	%rd16, %rd15, %rd19;
+	setp.lt.u64 	%p6, %rd16, 50000001;
+	and.pred  	%p7, %p6, %p5;
+	sub.s64 	%rd17, %rd15, %rd12;
+	setp.lt.u64 	%p8, %rd17, 400000001;
+	and.pred  	%p9, %p8, %p7;
+	@%p9 bra 	$L__BB9_5;
+	bra.uni 	$L__BB9_7;
+
+$L__BB9_8:
+	st.volatile.global.u32 	[%rd4], %r17;
+	membar.sys;
+	// begin inline asm
+	mov.u64 %rd19, %globaltimer;
+	// end inline asm
+	add.s32 	%r19, %r19, 1;
+	add.s32 	%r17, %r19, %r6;
+	ld.volatile.global.u32 	%r16, [%rd2];
+	setp.eq.s32 	%p10, %r16, 0;
+	@%p10 bra 	$L__BB9_3;
+	bra.uni 	$L__BB9_9;
+
+$L__BB9_7:
+	st.global.u32 	[%rd1], %r19;
+	membar.sys;
+
+$L__BB9_10:
+	ret;
+
+}
 

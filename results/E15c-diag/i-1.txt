@@ -1,0 +1,6 @@
+A (separate hand-offs): long kernel done at 50476 us; tiny kernel done 45484 us after its launch -> waited for the long kernel
+B (queued together)  : long kernel done at 50059 us; tiny kernel done 48 us after its launch -> ran side by side
+A (separate hand-offs): long kernel done at 50053 us; tiny kernel done 45062 us after its launch -> waited for the long kernel
+B (queued together)  : long kernel done at 50067 us; tiny kernel done 53 us after its launch -> ran side by side
+A (separate hand-offs): long kernel done at 50052 us; tiny kernel done 45066 us after its launch -> waited for the long kernel
+B (queued together)  : long kernel done at 50046 us; tiny kernel done 37 us after its launch -> ran side by side

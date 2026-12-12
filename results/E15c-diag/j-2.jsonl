@@ -1,0 +1,16 @@
+{"test":"system","probe":"enqueue-cost-1","unix_time":1797038251,"cpu":"AMD Ryzen 9 5900X 12-Core Processor","os":"Windows 10.0 build 26300","hags_hwschmode":1,"power_plan":"Balanced"}
+{"test":"enqueue_cost","kind":"tiny_kernel","us_per_call_median":1.35,"p10":1.33,"p90":1.73}
+{"test":"enqueue_cost","kind":"copy_kernel_8k","us_per_call_median":1.41,"p10":1.33,"p90":1.72}
+{"test":"enqueue_cost","kind":"memcpy_dtoh_8k","us_per_call_median":0.88,"p10":0.88,"p90":0.89}
+{"test":"enqueue_cost","kind":"memcpy_htod_8k","us_per_call_median":0.91,"p10":0.89,"p90":0.93}
+{"test":"enqueue_cost","kind":"write_value","us_per_call_median":0.55,"p10":0.54,"p90":0.55}
+{"test":"enqueue_cost","kind":"memcpy_dtoh_8k","us_per_call_median":0.88,"p10":0.87,"p90":0.89}
+{"test":"enqueue_cost","kind":"tiny_kernel","us_per_call_median":1.39,"p10":1.36,"p90":1.54}
+{"test":"enqueue_layer","kind":"zero_copy_mailbox_layer","us_per_layer_median":5.24,"p10":5.21,"p90":5.58,"us_per_token_of_21":110}
+{"test":"enqueue_layer","kind":"copy_engine_mailbox_layer","us_per_layer_median":36.02,"p10":35.35,"p90":37.23,"us_per_token_of_21":756}
+{"test":"enqueue_layer","kind":"kernel_d2h_h2d","us_per_layer_median":34.06,"p10":33.35,"p90":35.12,"us_per_token_of_21":715}
+{"test":"enqueue_layer","kind":"kernel_copykernel_copykernel","us_per_layer_median":4.15,"p10":4.08,"p90":4.30,"us_per_token_of_21":87}
+{"test":"enqueue_layer","kind":"kernel_d2h","us_per_layer_median":15.98,"p10":15.83,"p90":16.39,"us_per_token_of_21":336}
+{"test":"enqueue_layer","kind":"d2h_kernel_same_engine_check","us_per_layer_median":17.21,"p10":17.04,"p90":18.54,"us_per_token_of_21":361}
+{"test":"enqueue_layer","kind":"zero_copy_mailbox_layer","us_per_layer_median":5.25,"p10":5.20,"p90":5.32,"us_per_token_of_21":110}
+{"test":"done"}

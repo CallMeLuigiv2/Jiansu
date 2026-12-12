@@ -1,0 +1,27 @@
+{"test":"system","probe":"e15c-diag-9","unix_time":1797037374,"cpu":"AMD Ryzen 9 5900X 12-Core Processor","logical_processors":24,"os":"Windows 10.0 build 26300","hags_hwschmode":1,"power_plan":"Balanced"}
+{"test":"background_cpu","when":"start","seconds":2.0,"busy_pct":2.54}
+{"test":"gpu_info","sm":46,"counters":true}
+{"test":"cycles","thread_cycles_per_us":3670.44}
+{"test":"gpu_state","when":"warm","pstate":"P2","sm_mhz":2805,"mem_mhz":10251,"gpu_util_pct":82,"pcie_gen":4,"temp_c":50}
+{"test":"stream2b_setup","priority_range":[0,-5],"have_high":true,"have_second_context":true}
+{"test":"stream2b","setup":"same_context","op":"write_value","cond":"alone","stream2_ops_per_s":30698,"stream2_op_mean_us":32.5,"stream2_op_max_us":225.7,"stream1_ops_per_s":0}
+{"test":"stream2b","setup":"same_context","op":"write_value","cond":"stream1_holds_a_wait","stream2_ops_per_s":8,"stream2_op_mean_us":122283.3,"stream2_op_max_us":208780.1,"stream1_ops_per_s":5}
+{"test":"stream2b","setup":"same_context","op":"write_value","cond":"stream1_big_kernels","stream2_ops_per_s":5132,"stream2_op_mean_us":194.8,"stream2_op_max_us":516.5,"stream1_ops_per_s":5132}
+{"test":"stream2b","setup":"same_context","op":"tiny_kernel","cond":"alone","stream2_ops_per_s":29879,"stream2_op_mean_us":33.4,"stream2_op_max_us":217.3,"stream1_ops_per_s":0}
+{"test":"stream2b","setup":"same_context","op":"tiny_kernel","cond":"stream1_holds_a_wait","stream2_ops_per_s":5,"stream2_op_mean_us":205033.9,"stream2_op_max_us":209331.3,"stream1_ops_per_s":5}
+{"test":"stream2b","setup":"same_context","op":"tiny_kernel","cond":"stream1_big_kernels","stream2_ops_per_s":5474,"stream2_op_mean_us":182.6,"stream2_op_max_us":513.7,"stream1_ops_per_s":5474}
+{"test":"stream2b","setup":"same_context_high_priority","op":"write_value","cond":"alone","stream2_ops_per_s":28474,"stream2_op_mean_us":35.1,"stream2_op_max_us":223.5,"stream1_ops_per_s":0}
+{"test":"stream2b","setup":"same_context_high_priority","op":"write_value","cond":"stream1_holds_a_wait","stream2_ops_per_s":7,"stream2_op_mean_us":136405.7,"stream2_op_max_us":207421.6,"stream1_ops_per_s":5}
+{"test":"stream2b","setup":"same_context_high_priority","op":"write_value","cond":"stream1_big_kernels","stream2_ops_per_s":5564,"stream2_op_mean_us":179.7,"stream2_op_max_us":515.1,"stream1_ops_per_s":5005}
+{"test":"stream2b","setup":"same_context_high_priority","op":"tiny_kernel","cond":"alone","stream2_ops_per_s":29024,"stream2_op_mean_us":34.4,"stream2_op_max_us":209.4,"stream1_ops_per_s":0}
+{"test":"stream2b","setup":"same_context_high_priority","op":"tiny_kernel","cond":"stream1_holds_a_wait","stream2_ops_per_s":5,"stream2_op_mean_us":204364.5,"stream2_op_max_us":210333.0,"stream1_ops_per_s":5}
+{"test":"stream2b","setup":"same_context_high_priority","op":"tiny_kernel","cond":"stream1_big_kernels","stream2_ops_per_s":5488,"stream2_op_mean_us":182.2,"stream2_op_max_us":493.8,"stream1_ops_per_s":5488}
+{"test":"stream2b","setup":"second_context","op":"write_value","cond":"alone","stream2_ops_per_s":28325,"stream2_op_mean_us":35.3,"stream2_op_max_us":221.4,"stream1_ops_per_s":0}
+{"test":"stream2b","setup":"second_context","op":"write_value","cond":"stream1_holds_a_wait","stream2_ops_per_s":34,"stream2_op_mean_us":29192.2,"stream2_op_max_us":37197.7,"stream1_ops_per_s":5}
+{"test":"stream2b","setup":"second_context","op":"write_value","cond":"stream1_big_kernels","stream2_ops_per_s":3693,"stream2_op_mean_us":270.7,"stream2_op_max_us":483.3,"stream1_ops_per_s":3691}
+{"test":"stream2b","setup":"second_context","op":"tiny_kernel","cond":"alone","stream2_ops_per_s":34352,"stream2_op_mean_us":29.1,"stream2_op_max_us":210.9,"stream1_ops_per_s":0}
+{"test":"stream2b","setup":"second_context","op":"tiny_kernel","cond":"stream1_holds_a_wait","stream2_ops_per_s":34,"stream2_op_mean_us":29203.5,"stream2_op_max_us":36973.2,"stream1_ops_per_s":5}
+{"test":"stream2b","setup":"second_context","op":"tiny_kernel","cond":"stream1_big_kernels","stream2_ops_per_s":3711,"stream2_op_mean_us":269.4,"stream2_op_max_us":480.9,"stream1_ops_per_s":3710}
+{"test":"gpu_state","when":"after_f","pstate":"P2","sm_mhz":2805,"mem_mhz":10251,"gpu_util_pct":96,"pcie_gen":4,"temp_c":52}
+{"test":"background_cpu","when":"end","seconds":1.0,"busy_pct":1.82}
+{"test":"done","sink":0}

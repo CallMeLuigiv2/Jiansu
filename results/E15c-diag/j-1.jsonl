@@ -1,0 +1,9 @@
+{"test":"system","probe":"enqueue-cost-1","unix_time":1797038224,"cpu":"AMD Ryzen 9 5900X 12-Core Processor","os":"Windows 10.0 build 26300","hags_hwschmode":1,"power_plan":"Balanced"}
+{"test":"enqueue_cost","kind":"tiny_kernel","us_per_call_median":1.33,"p10":1.33,"p90":2.00}
+{"test":"enqueue_cost","kind":"copy_kernel_8k","us_per_call_median":1.35,"p10":1.33,"p90":1.65}
+{"test":"enqueue_cost","kind":"memcpy_dtoh_8k","us_per_call_median":0.89,"p10":0.88,"p90":0.91}
+{"test":"enqueue_cost","kind":"memcpy_htod_8k","us_per_call_median":0.91,"p10":0.90,"p90":0.95}
+{"test":"enqueue_cost","kind":"write_value","us_per_call_median":0.55,"p10":0.54,"p90":0.58}
+{"test":"enqueue_cost","kind":"memcpy_dtoh_8k","us_per_call_median":0.88,"p10":0.87,"p90":0.90}
+{"test":"enqueue_cost","kind":"tiny_kernel","us_per_call_median":1.38,"p10":1.35,"p90":1.43}
+{"test":"done"}
