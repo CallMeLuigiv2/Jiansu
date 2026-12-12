@@ -1,0 +1,10 @@
+{"test":"system","probe":"e15c-diag-15","unix_time":1797053817,"cpu":"AMD Ryzen 9 5900X 12-Core Processor","logical_processors":24,"os":"Windows 10.0 build 26300","hags_hwschmode":2,"power_plan":"Balanced"}
+{"test":"background_cpu","when":"start","seconds":2.0,"busy_pct":4.84}
+{"test":"gpu_info","sm":46,"counters":true}
+{"test":"cycles","thread_cycles_per_us":3680.59,"min_of_5":3669.94,"max_of_5":3680.59}
+{"test":"gpu_state","when":"warm","pstate":"P2","sm_mhz":2805,"mem_mhz":10251,"gpu_util_pct":96,"pcie_gen":4,"temp_c":54}
+{"test":"variant","name":"base","main_lp":2,"high_priority":false,"worker_lps":[4,6,8,10,12,14,16,18,20,22]}
+{"test":"noise","variant":"base+gpu1","threads":0,"wakes_per_s":0,"gpu_frames_per_s":59.4,"gpu_frame_mean_us":164,"gpu_frame_max_us":242}
+{"test":"gpu_state","when":"after_tails","pstate":"P2","sm_mhz":2490,"mem_mhz":10251,"gpu_util_pct":1,"pcie_gen":4,"temp_c":50}
+{"test":"background_cpu","when":"end","seconds":1.0,"busy_pct":3.33}
+{"test":"done","sink":0}

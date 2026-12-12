@@ -1,0 +1,4 @@
+01:00:56 g-slice: ./build/e15c_diag.exe --only-b --variants base --cells kg --gpu-noise 2,4,16,32 --tokens 1000
+01:01:44 g-slice done
+01:02:33 gap-watch-tpm + tpm-poke
+01:04:48 done

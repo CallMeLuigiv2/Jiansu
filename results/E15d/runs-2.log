@@ -1,0 +1,5 @@
+00:42:10 concur: ./build/concur_check.exe
+00:42:14 b-noise-hp12h-rep1: ./build/e15c_diag.exe --only-b --variants high_priority --cells ds,mg,kg,fg,dss,kgs,fgs --tokens 400 --noise 12h
+00:42:44 b-noise-hp12h-rep2: ./build/e15c_diag.exe --only-b --variants high_priority --cells ds,mg,kg,fg,dss,kgs,fgs --tokens 400 --noise 12h
+00:43:14 b-noise-hp12h-rep3: ./build/e15c_diag.exe --only-b --variants high_priority --cells ds,mg,kg,fg,dss,kgs,fgs --tokens 400 --noise 12h
+00:43:44 all done

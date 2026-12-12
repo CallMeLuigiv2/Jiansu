@@ -1,0 +1,21 @@
+00:32:11 b-quiet: ./build/e15c_diag.exe --only-b --variants base,high_priority --cells ds,mg,km,kg,fm,fg,dss,mgs,kgs,fgs --tokens 500
+00:33:43 b-noise: ./build/e15c_diag.exe --only-b --variants base,high_priority --cells ds,mg,kg,fg,dss,kgs,fgs --tokens 400 --noise 8,24,6h,12h
+FAILED b-noise (exit 3)
+00:36:57 g-idle-1: ./build/e15c_diag.exe --only-b --variants base --cells idle --gpu-noise 1 --tokens 300
+00:37:06 g-idle-8: ./build/e15c_diag.exe --only-b --variants base --cells idle --gpu-noise 8 --tokens 300
+00:37:15 g-ds-1: ./build/e15c_diag.exe --only-b --variants base --cells ds --gpu-noise 1 --tokens 300
+00:37:24 g-ds-8: ./build/e15c_diag.exe --only-b --variants base --cells ds --gpu-noise 8 --tokens 300
+00:37:33 g-mg-1: ./build/e15c_diag.exe --only-b --variants base --cells mg --gpu-noise 1 --tokens 300
+00:37:42 g-mg-8: ./build/e15c_diag.exe --only-b --variants base --cells mg --gpu-noise 8 --tokens 300
+00:37:51 g-kg-1: ./build/e15c_diag.exe --only-b --variants base --cells kg --gpu-noise 1 --tokens 300
+00:38:00 g-kg-8: ./build/e15c_diag.exe --only-b --variants base --cells kg --gpu-noise 8 --tokens 300
+00:38:09 g-fg-1: ./build/e15c_diag.exe --only-b --variants base --cells fg --gpu-noise 1 --tokens 300
+00:38:18 g-fg-8: ./build/e15c_diag.exe --only-b --variants base --cells fg --gpu-noise 8 --tokens 300
+00:38:27 g-kgs-1: ./build/e15c_diag.exe --only-b --variants base --cells kgs --gpu-noise 1 --tokens 300
+00:38:36 g-kgs-8: ./build/e15c_diag.exe --only-b --variants base --cells kgs --gpu-noise 8 --tokens 300
+00:38:44 wait-anatomy-rep1: ./build/wait_anatomy.exe
+00:39:13 wait-anatomy-rep2: ./build/wait_anatomy.exe
+00:39:41 wait-anatomy-rep3: ./build/wait_anatomy.exe
+00:40:11 concur: ./build/concur_check.exe
+00:40:15 b-quiet-rep2: ./build/e15c_diag.exe --only-b --variants base --cells ds,mg,kg,fg,dss,mgs,kgs,fgs --tokens 500
+00:40:54 all done

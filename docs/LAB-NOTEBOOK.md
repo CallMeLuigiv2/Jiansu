@@ -1624,10 +1624,10 @@ The owner's PC now runs with HAGS on, so the engine must handle both.
 | Why a queue operation after other work costs 17 to 26 us, one interrupt, two DPCs and two System thread runs | Kernel trace with HAGS on, part A (`tools/admin_trace_hags.ps1`; owner's call) |
 | Why every enqueue call costs about 5 us more | The same script, part B (system calls during `enqueue_cost`) |
 | The modules of System threads 1584 and 1592 | The same trace's thread list |
-| Same-engine pairs at 7.5 to 8.1 us: the CPU's pace or the event records | The same chains inside a CUDA graph, and a W3 train with event records (E15d's probe) |
-| The clock offset with HAGS on | Line up the clocks with the polling kernel (E15d's probe) |
-| A mailbox that signals by kernel writes and waits with a polling kernel | E15d |
-| A stream wait followed by a kernel (the mailbox's case): its cost | W1 with a kernel after the wait (E15d's probe) |
+| Same-engine pairs at 7.5 to 8.1 us: the CPU's pace or the event records | Answered in E15d: most likely the CPU's pace (kernels 1.1 us apart in a graph); event records bring no extra interrupts, but each enqueue call costs a few us more with them |
+| The clock offset with HAGS on | Answered in E15d: a polling kernel lines up within about 1 us; the old offset was 8 to 22 us off |
+| A mailbox that signals by kernel writes and waits with a polling kernel | Answered in E15d: the fastest hand-off, but it takes GPU time slices from other programs |
+| A stream wait followed by a kernel (the mailbox's case): its cost | Answered in E15d: 3.6 to 4.7 us after the CPU's write |
 | Whether, with HAGS off, the driver holds queued work until the flush | W3 with HAGS off (a restart, the owner's call) |
 
 ### Limits
@@ -1641,3 +1641,195 @@ The owner's PC now runs with HAGS on, so the engine must handle both.
   partly the W2 case. W3 trains are paced by the CPU's enqueue calls while they
   are being queued.
 - LP 0's counts come from Windows' performance counters, read per window.
+
+## E15d: the hand-off without the GPU's queue, side by side, and copies beside a kernel
+
+### Question
+
+E15c-hags found that with HAGS on, every write or wait through the GPU's queue
+costs 17 to 26 us. Can the hand-off between GPU and CPU avoid the queue (a
+kernel writes the signal into pinned memory; a kernel polls pinned memory to
+wait)? How much does C2's side-by-side layout save? Do copies run beside a
+kernel (C3's prefetch)? And four of E15c-hags's open questions: event records,
+the clock offset, a wait followed by a kernel, and the cost of a graph launch.
+
+### How
+
+- 2026-12-12, 00:32 to 01:05, the same boot as E15c-hags (HAGS on). No model
+  loaded, the status bar stopped, Task Manager closed.
+- `e15c_diag` version 15 adds four hand-offs, a side-by-side layout and a
+  better clock line-up; `wait_anatomy` version 4 adds a wait followed by a
+  kernel (W1b) and trains with event records and inside CUDA graphs;
+  `concur_check` version 5 adds copies in a second stream beside a 50 ms
+  kernel. New: `gap_watch` (when does Windows stop a pinned thread) and
+  `tpm_poke` (one read-only TPM command at known times).
+- Before any run a fresh Sonnet reviewer read the whole change (7 risks, all
+  fixed), and a second fresh one checked the fixes (one gap, fixed, and that
+  probe ran again).
+- Commands: `results/E15d/runs.sh`, `runs-2.sh`, `runs-3.sh`. Every number
+  below comes from `python tools/e15d_tables.py` (`out-tables.txt`); the
+  details are in `results/E15d/NOTES.md`.
+
+### Words used here
+
+- **Kernel mailbox** (cells km, kg in a CUDA graph): the GPU tells the CPU by a
+  kernel's own write into pinned memory; it waits for the CPU inside a kernel
+  that polls pinned memory, then copies the CPU's output in. No queue operation.
+- **Fused** (fm, fg): the same, but the layer's work kernel itself raises the
+  flag when its last block ends.
+- **Side by side** (dss, mgs, kgs, fgs): per layer the GPU reads 16 MiB, tells
+  the CPU, then reads the other 48 MiB while the CPU works. **In turns**: the
+  GPU reads all 64 MiB, then the CPU works.
+- **Time slice**: how long the GPU runs one program's work before switching to
+  another program that is waiting.
+- **Firmware TPM**: the security chip's functions, run by the processor's own
+  security processor (AMD's fTPM), not by a separate chip.
+
+### Result 1: the kernel hand-off is the fastest, in every pairing
+
+Median us per token, quiet PC (two runs):
+
+| hand-off | in turns | side by side |
+|---|---|---|
+| driver sync (ds) | 8,850 / 8,986 | 6,524 / 6,520 |
+| stream mailbox in a graph (mg) | 9,756 / 9,840 | 7,499 / 7,172 |
+| kernel mailbox in a graph (kg) | 8,589 / 8,471 | 6,412 / 6,217 |
+| fused, in a graph (fg) | 8,460 / 8,437 | 6,388 / 6,398 |
+
+- The kernel hand-off's signal and resume take 2.7 to 3.1 us per layer;
+  driver sync's 11.4 to 13.4; the stream mailbox's 34.8 to 48.7.
+- In every run under the same conditions (quiet, CPU load, both worker
+  variants), kg and fg beat driver sync in all 14 in-turns pairings (by 157 to
+  721 us) and in all 13 side-by-side pairings (by 112 to 516 us). One cell's
+  median moved up to 327 us between the two quiet runs, so the side-by-side
+  margin is real but not large.
+- The CPU's output reaches the GPU 2 to 4 us after the wait ends (8 KiB copied
+  in by the polling kernel). With 16-byte loads instead of 4-byte ones the
+  wait and copy together fell from 10.5 to 11.0 us to 5.4 to 5.5 (smoke runs).
+
+### Result 2: side by side saves about 2,300 us per token
+
+Driver sync side by side was 2,150 to 2,525 us faster than in turns in all 13
+pairings (24 to 27 %), and the other hand-offs gained about the same (23 to
+28 %). That is
+the GPU work it hides: the GPU's part of each layer falls from 144 to 152 us to
+38 to 43 us, about 107 us times 21 layers. Driver sync side by side pays 4.8 to
+6.9 us per layer (median) for the calls it makes before it waits.
+
+### Result 3: a polling kernel takes the GPU from other programs
+
+A second context drew a frame every 16.7 ms (standing in for another program).
+Beside the kernel hand-offs, in turns or side by side, its frames took 1.6 to
+2.4 times as long as beside driver sync in turns (1 read per frame: 754 to 838
+us against 350; 8 reads: 2,845 to 2,892 against 1,746; with our side idle, 164
+and 1,171). The rare long copy-ins show why. When the other program's frame was
+short, our kernel paused for about its work plus 120 to 140 us (1, 2 and 4
+reads: 284 to 286, 427, 713 to 718 us). When the frame was longer than about
+1.1 ms, the pause was 1.198 to 1.201 ms, at least 11 times in 4 cells and never
+longer among the values printed. That is consistent with the GPU running one context at a time with HAGS
+on and switching after a time slice of about 1.2 ms when two have work
+(inferred from the pause sizes; no setting or priority was varied). A polling
+kernel always has work, so another program gets every other slice: 32 reads
+(about 4.7 ms alone) took 9.8 ms beside it. Driver sync leaves the GPU idle
+while the CPU works, and other programs use those gaps. This fits E15c-hags's
+frame that took 4.5 times as long beside a polling kernel (827 against 184 us;
+here 754 against 164).
+
+### Result 4: copies run beside a kernel
+
+A copy in a second stream beside a 50 ms one-block kernel ran at once in all
+18 cases: 8 KiB to the host in 9 to 19 us (there and back 14 to 22), 64 MiB
+to the GPU in 2.56 ms (26 GB/s). The kernel still took 50.01 ms.
+
+### Result 5: what follows a wait, event records, graph launches
+
+- A blocked wait answered by a tiny kernel: 3.6 to 4.7 us after the CPU's
+  write (one reading 9.2), against 26 to 42 us for a write.
+- Event records bring no extra interrupts (0.33 to 0.35 LP 0 interrupts per
+  kernel with or without them); each enqueue call costs a few us more with them
+  (8 kernels and 8 records: 36.0 to 40.3 us; 8 kernels: 33.7 to 34.0). Kernels
+  run 3.8 to 4.5 us apart on a stream and 1.1 us apart inside a graph, which is
+  consistent with the stream's pace being the CPU's enqueue calls (not
+  isolated: 64 kernels in a row cost 6.4 to 6.7 us per call and ran 3.0 to 4.4
+  us apart).
+- Writes stay 23.8 to 28.2 us apart, inside a graph too.
+- A graph launch call: 4.0 to 4.2 us for 8 kernels, 13.9 to 14.0 for 64, but
+  29.0 to 63.4 once the graph holds memory operations.
+
+### Result 6: the clock line-up was biased by 8 to 22 us; the GPU clock steps by 1.024 us
+
+A kernel that polls host memory lines up the clocks within 0.85 to 1.25 us
+(the old way: 15.7 to 27.0). Its offset differs from the old one by +8.5 to
++22.5 us in 115 of 116 cells (one cell -7.25, inside its old bound of 17.2).
+That bias accounts for E15c-hags's negative driver sync phases (here driver
+sync's signal reads 1.3 to 2.4 us with the new line-up and the old offset is
+10 to 18 us off in those cells; inferred, E15c-hags was not re-timed). The GPU's
+clock moves in steps of 1,024 ns (every raw difference is a multiple), so each
+GPU stamp in this project is rounded down by up to 1 us.
+
+### Result 7: a slow firmware-TPM request stops every watched core for about 1.7 ms
+
+One CPU-load run stopped with "worker threads did not finish in 300 ms" (one
+cell of 56; every other token of that run took at most 42 ms). Three more runs
+under the same load did not repeat it, and no Windows log shows a fault. To
+find what stops a pinned high-priority thread, `gap_watch` spun one on each of
+the probe's 11 LPs for 13 minutes: five times all 11 stopped at the same
+moment for 1.6 to 1.8 ms (about once every 2.6 minutes), four times followed
+0.33 to 0.41 s later by events from Windows' sign-in service, which uses the
+TPM. `tpm_poke` then asked the TPM (AMD's firmware TPM) for random bytes 40
+times, 3 s apart: each of the 29 requests that took 21 to 23 ms came with all
+11 LPs stopped for 1.5 to 1.9 ms; the 11 fast ones (1.8 ms) stopped nothing.
+One command type on one boot, so "every slow fTPM command" is inferred. AMD has documented such pauses (support article
+PA-410; fix in AGESA 1.2.0.7, 2022; this BIOS is from 2023). Whether the 300 ms
+stall was a long firmware operation is not proven. The probe's error message
+now names the stopped thread.
+
+### Found on the way
+
+- The motherboard vendor's utility queries its own processes through
+  PowerShell and WMI every 30 s, about 5 s each time. Of the 47 moments when
+  one to three LPs (not all) stopped for over 1 ms, 32 start inside those windows,
+  which cover a sixth of the time (chance: about 8), so its polling very likely
+  causes most single-thread stops of 1 to 5 ms.
+- The first review found that the kernel mailbox's "resumed" stamp
+  came after its copy-in (the stream mailbox stamps before); fixed before the
+  runs, so the phases compare like with like.
+
+### What it means for the engine (Alexandria P01, C1 to C3)
+
+All with HAGS on, a simulated token, and the probe's own second context as
+the other program.
+
+1. **Hand-off: the kernel mailbox or fused write in a graph** when the PC is
+   not used for other GPU work while the model runs; **driver sync** when it is
+   (median 411 to 495 us per token slower in turns, 320 to 384 side by side,
+   but other programs keep the GPU's idle gaps). C1 should offer both.
+2. **Side by side (C2): yes**, about 2,300 us per token with any hand-off.
+3. **Prefetch on a side stream (C3): copies run beside a kernel** (26 GB/s);
+   beside a full-GPU kernel is not tested.
+4. **A GPU-side wait must be relaunched when it gives up, not end the
+   program**: every core stopped for about 1.7 ms every few minutes (likely
+   slow firmware-TPM requests), single threads for 1 to 5 ms more often, and once a
+   thread made no progress for 300 ms or more.
+5. Graphs with memory operations cost 29 to 63 us per launch; without, 4 us per
+   8 kernels.
+
+### Still open, and the test for each
+
+| Open | Test |
+|---|---|
+| What stopped the probe for 300 ms | Catch another (the error names the thread), or an admin trace across one (owner's call) |
+| Why a stream write costs about 25 us with HAGS on | HAGS-on admin trace, part A (owner's call) |
+| The kernel mailbox with HAGS off | The same cells with HAGS off (a restart, owner's call) |
+| Whether the 1.2 ms cap is a time slice, can be changed, or depends on priority | A documented setting; the polling kernel on a high-priority stream; frames with work near 1.2 ms |
+| Pauses of 163 to 265 us on a quiet PC | Count them against what the screen draws |
+| Single-LP gaps of 15 and 25 ms | The same admin trace |
+| Whether a copy slows a full-GPU kernel | `concur_check` with a full-GPU kernel in stream 1 |
+
+### Limits
+
+- One boot, one night, a simulated token (no model), HAGS on only. The "other
+  program" is the probe's own second context. The TPM test used one read-only
+  command, 40 times.
+- A cell's median moves up to 327 us between runs.
+- Phases carry the GPU clock's 1 us step and the line-up's 1 us bound.

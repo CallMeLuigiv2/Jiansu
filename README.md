@@ -20,13 +20,17 @@ and five ways to do it. E15c-diag: why E15c's surprises happen (slow tokens,
 logical processor 0, the copy engines, `host_func`). E15c-trace: a Windows
 kernel trace (run once with administrator rights) that names the causes.
 E15c-hags: the same probes with Windows' hardware GPU scheduling on, and a new
-probe that takes one queue operation apart. Results: `docs/LAB-NOTEBOOK.md`.
+probe that takes one queue operation apart. E15d: the hand-off without the
+GPU's queue (fastest, but it takes GPU time from other programs), side-by-side
+layers (about 2,300 us per simulated token saved), copies beside a kernel, and
+what stops a pinned CPU thread (slow firmware-TPM random-bytes requests stopped
+every core for about 1.7 ms). Results: `docs/LAB-NOTEBOOK.md`.
 
 | Here | What |
 |---|---|
 | `docs/research/` | How existing tools probe and tune (R10), with its check; short research notes for E15c-diag (`R-diag-*`) |
-| `bench/` | The probes (E15a, E15c, E15c-diag, E15c-hags): source, build, how to run them |
-| `tools/` | Rebuilding the GPU kernels; summarising the runs (`e15c_diag_tables.py`, `hags_compare.py`, `wait_anatomy_tables.py`); optional admin-only kernel traces (`admin_trace.ps1`, HAGS off; `admin_trace_hags.ps1`, HAGS on) and the scripts that read them (`tools/admin_trace/`) |
+| `bench/` | The probes (E15a, E15c, E15c-diag, E15c-hags, E15d): source, build, how to run them |
+| `tools/` | Rebuilding the GPU kernels; summarising the runs (`e15c_diag_tables.py`, `hags_compare.py`, `wait_anatomy_tables.py`, `e15d_tables.py`); optional admin-only kernel traces (`admin_trace.ps1`, HAGS off; `admin_trace_hags.ps1`, HAGS on) and the scripts that read them (`tools/admin_trace/`) |
 | `results/` | Raw output of every run, one JSON object per line |
 | `docs/LAB-NOTEBOOK.md` | Experiments run with this repository's code |
 | `docs/reviews/` | Reviews of the code by a second model |

@@ -19,12 +19,24 @@
 // Reported: S2 - S1 and S3 - S1 in ms (GPU clock), and whether S2 ran at once, only after
 // stream 1's X, or later but before X ended (another context's turn on the GPU).
 //
+// Version 5 (E15d) adds copy-engine copies in stream 2 beside stream 1's 50 ms one-block kernel
+// (spin_kernel), for C3's prefetch "on a side stream". A copy cannot stamp the GPU's clock, so these
+// are timed on the CPU's, from the first enqueue call (with HAGS on a copy can finish during its
+// own enqueue call): the CPU watches host memory for the copy's result and for stream 1's flag
+// (written after its kernel) and notes which shows first. Each copy's result is the 8 KiB marker
+// copied back to host memory; the verdict needs it to show before stream 1's flag. Same context, at normal and at the
+// highest stream priority. Cases: copy_d2h_8k (device to host), copy_h2d_d2h_8k (host to device,
+// then back), copy_h2d_64m_then_d2h_8k (a 64 MiB copy to the GPU, the size of a prefetch, then an
+// 8 KiB marker back).
+//
 // Safety: every wait has a deadline below the Windows 2 s GPU timeout; exit, Ctrl-C and any
 // failure release the stream wait.
 
 #include <ctime>
 
 #include <cstdlib>
+#include <cstring>
+#include <atomic>
 #include "kernels_ptx.h"
 #include "probe_common.h"
 
@@ -62,7 +74,7 @@ int main() {
 #ifdef _WIN32
     SetConsoleCtrlHandler(on_console, TRUE);
 #endif
-    std::printf("{\"test\":\"system\",\"probe\":\"concur-check-4\",\"unix_time\":%lld,\"cpu\":%s,%s}\n",
+    std::printf("{\"test\":\"system\",\"probe\":\"concur-check-5\",\"unix_time\":%lld,\"cpu\":%s,%s}\n",
                 (long long)std::time(nullptr), jstr(cpu_brand()).c_str(), os_json().c_str());
     if (!load_driver() || !cu.StreamWaitValue32 || !cu.CtxCreate || !cu.StreamCreateWithPriority) {
         std::printf("{\"test\":\"done\",\"error\":\"driver lacks a needed call\"}\n");
@@ -232,6 +244,87 @@ int main() {
                 }
                 CK(cu.CtxSetCurrent(ctx));
             }
+    // ---- E15d: copies in stream 2 beside stream 1's 50 ms kernel (CPU clock)
+    {
+        const size_t big = (size_t)64 << 20;
+        CUdeviceptr dbuf;
+        CK(cu.MemAlloc(&dbuf, big));
+        void* hbig = nullptr;
+        void* hmark = nullptr;
+        CK(cu.MemHostAlloc(&hbig, big, 0x01));
+        CK(cu.MemHostAlloc(&hmark, 8192, 0x01 | 0x02));
+        std::memset(hbig, 0xAB, big);
+        volatile uint32_t* mark = static_cast<volatile uint32_t*>(hmark);
+        auto drain = [&](CUstream x, const char* why) {
+            double t0 = now_us();
+            CUresult q;
+            while ((q = cu.StreamQuery(x)) == kNotReady)
+                if (now_us() - t0 > 500000) die(why);
+            if (q != 0) die(why);
+        };
+        CK(cu.MemcpyHtoDAsync(dbuf, hbig, big, s1));  // the device buffer holds 0xAB.. from here on
+        drain(s1, "copy setup");
+        const char* ccases[] = {"copy_d2h_8k", "copy_h2d_d2h_8k", "copy_h2d_64m_then_d2h_8k"};
+        const Side csides[] = {sides[0], sides[1]};
+        for (int rep = 0; rep < 3; ++rep)
+            for (const Side& sd : csides)
+                for (const char* cn : ccases) {
+                    std::string c = cn;
+                    st[0] = 0;
+                    st[2] = 0;
+                    g_box[0] = 0;
+                    std::memset(hmark, 0, 8192);  // the whole marker: its first and last words are watched
+                    std::atomic_thread_fence(std::memory_order_seq_cst);
+                    void* a1[] = {&dS1};
+                    void* a3[] = {&dS3};
+                    unsigned long long spin_ns = 50000000ull;
+                    void* sp[] = {&spin_ns};
+                    CK(cu.LaunchKernel(f_stamp, 1, 1, 1, 32, 1, 1, 0, s1, a1, nullptr));
+                    CK(cu.LaunchKernel(f_spin, 1, 1, 1, 32, 1, 1, 0, s1, sp, nullptr));
+                    CK(cu.LaunchKernel(f_stamp, 1, 1, 1, 32, 1, 1, 0, s1, a3, nullptr));
+                    CK(cu.StreamWriteValue32(s1, dflag, 1, 0));
+                    CUresult q = cu.StreamQuery(s1);
+                    if (q != 0 && q != kNotReady) die("stream 1 flush");
+                    wait_nz(&st[0], 200000, "S1 never ran");
+                    double seen = now_us();
+                    while (now_us() - seen < 5000) {
+                    }
+                    double te = now_us();  // with HAGS on, work can start during the enqueue call
+                    if (c == "copy_d2h_8k") {
+                        CK(cu.MemcpyDtoHAsync(hmark, dbuf, 8192, sd.st));
+                    } else if (c == "copy_h2d_d2h_8k") {
+                        CK(cu.MemcpyHtoDAsync(dbuf, hbig, 8192, sd.st));
+                        CK(cu.MemcpyDtoHAsync(hmark, dbuf, 8192, sd.st));
+                    } else {
+                        CK(cu.MemcpyHtoDAsync(dbuf, hbig, big, sd.st));
+                        CK(cu.MemcpyDtoHAsync(hmark, dbuf, 8192, sd.st));
+                    }
+                    q = cu.StreamQuery(sd.st);
+                    if (q != 0 && q != kNotReady) die("stream 2 flush");
+                    double th = now_us(), tc = -1, tf = -1;  // th: after the flush
+                    while (tc < 0 || tf < 0) {
+                        double t = now_us();
+                        if (tc < 0 && mark[0] != 0 && mark[2047] != 0) tc = t;  // the marker's first and last words
+                        if (tf < 0 && (int32_t)(g_box[0] - 1) >= 0) tf = t;
+                        if (t - te > 500000) die("copy case: a result never showed");
+                    }
+                    if (mark[0] != 0xABABABABu || mark[2047] != 0xABABABABu) die("copy case: wrong data");
+                    wait_nz(&st[2], 1000, "S3 missing");
+                    double s31 = ((double)st[2] - (double)st[0]) / 1e6;
+                    // stream 1's kernel runs 50 ms and the copies are queued 5 ms in: a copy that ran beside
+                    // it shows tens of ms before the flag; one that waited, after it. Within 5 ms: unclear.
+                    const char* verdict = tf - tc > 5000 ? "ran_beside" : tc > tf ? "waited_for_stream1" : "unclear";
+                    std::printf("{\"test\":\"concur_copy\",\"rep\":%d,\"stream2\":\"%s\",\"case\":\"%s\","
+                                "\"first_enqueue_ms_after_s1_seen\":%.2f,\"enqueue_and_flush_ms\":%.3f,"
+                                "\"copy_seen_ms_after_first_enqueue\":%.3f,\"stream1_flag_seen_ms_after_first_enqueue\":%.3f,"
+                                "\"s3_minus_s1_ms\":%.3f,\"verdict\":\"%s\"}\n",
+                                rep, sd.name, cn, (te - seen) / 1000, (th - te) / 1000, (tc - te) / 1000, (tf - te) / 1000,
+                                s31, verdict);
+                    std::fflush(stdout);
+                    drain(s1, "drain s1");
+                    drain(sd.st, "drain s2");
+                }
+    }
     pin_to(-1);
     std::printf("{\"test\":\"done\"}\n");
     return 0;

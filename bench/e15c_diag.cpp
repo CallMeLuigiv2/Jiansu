@@ -26,6 +26,29 @@
 // Part F  "stream2" (--only-f) does work on one stream hold up a second stream, in the same
 //                  context, at the highest priority, or in a second context?
 //
+// E15d (version 15) adds hand-offs without stream memory operations, which cost about 24 us each
+// with hardware GPU scheduling on (E15c-hags), and C2's side-by-side layout:
+//   km / kg   kernel mailbox (kg: in a CUDA graph). The GPU tells the CPU by a kernel's own write
+//             into pinned memory (copy_signal_kernel) and waits for the CPU inside a kernel that
+//             polls pinned memory (wait_copy_kernel), which then copies the CPU's output in.
+//   fm / fg   the same, with the fused write: the layer's work kernel itself bumps the hidden state,
+//             copies it into pinned memory and raises the flag (read_signal_kernel).
+//   kgs, fgs, mgs, dss   side by side: per layer the GPU reads 16 MiB (attention + router), tells
+//             the CPU, then reads the other 48 MiB (its own experts) while the CPU works, and waits
+//             only before the add. In these cells the phase "up" includes any GPU work still
+//             running when the CPU finished. The layer's two reads are one 64 MiB window split.
+//             dss records the event, launches the 48 MiB read and flushes before it waits, so its
+//             signal phase holds those calls (reported: side_calls_before_wait_*); it also waits
+//             on an event, not the stream. Compare dss with ds by whole tokens.
+// In km/kg/fm/fg "resumed" is stamped when the polling kernel sees the CPU's word, before the
+// copy-in, as copy_stamp_kernel stamps at its start after a stream wait; the copy-in is in the gpu
+// phase (as in mb/mg) and is reported on its own (copy_in_after_wait_*, from a second stamp).
+// Every cell now lines up the clocks with a polling kernel (cal_kernel, no queue operation per
+// round); the old stream-wait calibration still runs and is reported beside it. The keys say which:
+// clock_offset_err_poll_us and clock_offset_change_poll_us replace version 14's clock_offset_err_us
+// and clock_offset_change_us (stream calibration), so old and new tables cannot be mixed unnoticed.
+// The 200 poll rounds run just after the stream calibration and before the warm-up tokens.
+//
 // Safety as in e15c.cpp: every wait has a deadline below the Windows 2 s GPU timeout;
 // any timeout or CUDA error releases every GPU wait and ends the probe.
 
@@ -43,7 +66,7 @@
 
 using namespace probe;
 
-static const char* kProbeVersion = "e15c-diag-14";
+static const char* kProbeVersion = "e15c-diag-15";
 static const int kLayers = 21;
 static const unsigned kHiddenBytes = 8192;
 static const unsigned kHiddenFloats = kHiddenBytes / 4;
@@ -67,6 +90,13 @@ struct Gpu {
     volatile uint32_t* load_flag = nullptr;  // Part D: the load thread's own flag and stream
     CUdeviceptr dload = 0;
     CUstream st2 = nullptr;
+    // E15d
+    CUfunction f_copy_signal = nullptr, f_wait_copy = nullptr, f_signal = nullptr, f_read_signal = nullptr,
+               f_cal = nullptr;
+    volatile uint32_t* timed_out = nullptr;  // a GPU-side wait gave up: the layer it waited for
+    CUdeviceptr dtimed_out = 0;
+    CUdeviceptr counter = 0;  // read_signal_kernel's count of finished blocks
+    CUevent ev_side = nullptr;  // driver sync, side by side: the CPU waits for this, not the stream
 };
 
 static std::string g_chain_tag;  // appended to chain kinds (Part D)
@@ -660,7 +690,15 @@ struct Pool {
             run_gap = std::max(run_gap, t - last);
             last = t;
             // 300 ms: a mailbox GPU wait is pending meanwhile; stay well below the 2 s GPU timeout
-            if (t - dispatched > 300000) fatal("worker threads did not finish in 300 ms");
+            if (t - dispatched > 300000) {  // say which: a paused dispatcher, workers not started, or stuck
+                std::string m = "worker threads did not finish in 300 ms: " + std::to_string(finished.load()) + " of " +
+                                std::to_string(n) + " finished; the dispatcher's largest gap " + num(run_gap / 1000, 1) + " ms;";
+                for (int i = 0; i < n; ++i)
+                    m += " LP " + std::to_string(lps[i]) +
+                         (ws[i] >= dispatched ? (we[i] >= ws[i] ? " done" : " started " + num((t - ws[i]) / 1000, 1) + " ms ago")
+                                              : std::string(" not started"));
+                fatal(m);
+            }
         }
     }
     void stop() {
@@ -685,6 +723,7 @@ struct LayerRec {
     float post_gap = 0;  // the dispatcher's time to publish the job (large: it was paused)
     float store_lag = 0; // mailbox: CPU done -> just after the store that releases the GPU
     float launch_off = 0; // driver_sync: main thread off the CPU from CPU done to its next sync (launch calls)
+    float side_enq = -1;  // driver_sync side by side: the event record, gpu_hot launch and flush before the wait, us
     double cpu_end_cpu = 0;  // the CPU-layer thread's own CPU time at cpu_end
     int wid = -1, lp = -1, late_lp = -1, wk_off_lp = -1, ideal = -1, prio = -99;
 };
@@ -692,6 +731,7 @@ struct TokenRec {
     double t0 = 0, total = 0, enqueue = -1;
     LayerRec L[kLayers];
     uint64_t gdone[kLayers] = {}, gdown[kLayers] = {}, gres[kLayers] = {};
+    uint64_t gcopied[kLayers] = {};  // kernel mailbox cells: the CPU's output copied in (after gres)
     unsigned sm_mhz = 0;     // the last NVML reading (up to nvml_every - 1 tokens old)
     bool after_nvml = false; // an NVML call ran just before this token
 };
@@ -722,6 +762,10 @@ struct Sim {
     uint64_t confine_mask = 0;  // variant confine_callback: LPs none of our threads use
     int cb_ideal = -1;          // variants callback_ideal_N: set the callback thread's ideal LP to N
     bool confine_cb = false;    // this cell (host_func): apply confine_mask or cb_ideal to the callback thread
+    bool side = false;          // E15d: side-by-side layout (this cell)
+    size_t pre_bytes = (size_t)16 << 20;  // side by side: what the GPU reads before telling the CPU
+    volatile uint64_t* cal = nullptr;     // calibrate_poll's GPU stamps
+    CUdeviceptr dcal = 0;
 };
 
 static inline float pat(uint32_t seed, unsigned i) { return (float)((seed * 7919u + i * 31u) & 0xFFFFFu); }
@@ -732,12 +776,20 @@ static inline float pat(uint32_t seed, unsigned i) { return (float)((seed * 7919
         if (r_ != 0) return r_;  \
     } while (0)
 
+// The part of the layer's 64 MiB read before the hand-off: all of it, or side by side the first 16 MiB.
+static size_t first_bytes(const Sim& s) { return s.side ? std::min(s.pre_bytes, s.gpu_bytes) : s.gpu_bytes; }
+// Layer l reads one window of gpu_bytes (as in E15c); side by side, its two parts are the window's
+// first 16 MiB and the rest (`shift` = 0 or 16 MiB, both 256-byte aligned).
+static CUdeviceptr read_at(const Sim& s, int l, size_t shift) {
+    size_t off = ((size_t)l * s.gpu_bytes) % (s.big_bytes - s.gpu_bytes);
+    return s.d_big + (off & ~(size_t)255) + shift;
+}
 static CUresult gpu_layer(Sim& s, int l) {
     Gpu& g = *s.g;
-    if (s.gpu_bytes) {
-        size_t off = ((size_t)l * s.gpu_bytes) % (s.big_bytes - s.gpu_bytes);
-        CUdeviceptr p = s.d_big + (off & ~(size_t)255);
-        unsigned long long n = s.gpu_bytes / 16;
+    size_t bytes = first_bytes(s);
+    if (bytes) {
+        CUdeviceptr p = read_at(s, l, 0);
+        unsigned long long n = bytes / 16;
         void* a[] = {&p, &n, &g.out};
         TRY(cu.LaunchKernel(g.f_read, (unsigned)g.sm * 8, 1, 1, 256, 1, 1, 0, g.st, a, nullptr));
     }
@@ -759,6 +811,51 @@ static CUresult to_host_plain(Sim& s) {
     void* a[] = {&s.d_hidden, &s.dh_in, &n};
     return cu.LaunchKernel(s.g->f_copy, 1, 1, 1, n, 1, 1, 0, s.g->st, a, nullptr);
 }
+// E15d. Side by side: the rest of the layer's GPU read (its own experts), queued after the CPU was told.
+static CUresult gpu_hot(Sim& s, int l) {
+    if (!s.side || s.gpu_bytes <= first_bytes(s)) return (CUresult)0;
+    Gpu& g = *s.g;
+    size_t bytes = s.gpu_bytes - first_bytes(s);
+    CUdeviceptr p = read_at(s, l, first_bytes(s));
+    unsigned long long n = bytes / 16;
+    void* a[] = {&p, &n, &g.out};
+    return cu.LaunchKernel(g.f_read, (unsigned)g.sm * 8, 1, 1, 256, 1, 1, 0, g.st, a, nullptr);
+}
+// The copy to pinned memory, then the flag, from the same kernel (no stream write).
+static CUresult to_host_signal(Sim& s, int l) {
+    unsigned n = kHiddenBytes / 16, seq = (unsigned)l + 1;
+    CUdeviceptr st = s.dgst + (CUdeviceptr)(3 * l + 1) * 8;
+    void* a[] = {&s.d_hidden, &s.dh_in, &n, &st, &s.g->dflag, &seq};
+    return cu.LaunchKernel(s.g->f_copy_signal, 1, 1, 1, n, 1, 1, 0, s.g->st, a, nullptr);
+}
+// The fused write: gpu_layer + to_host_signal in one kernel.
+static CUresult read_signal(Sim& s, int l) {
+    Gpu& g = *s.g;
+    size_t bytes = first_bytes(s);
+    CUdeviceptr p = read_at(s, l, 0);
+    unsigned long long n = bytes / 16;
+    unsigned nh = kHiddenBytes / 16, seq = (unsigned)l + 1;
+    CUdeviceptr sw = s.dgst + (CUdeviceptr)(3 * l) * 8, ss = s.dgst + (CUdeviceptr)(3 * l + 1) * 8;
+    void* a[] = {&p, &n, &g.out, &s.d_hidden, &s.dh_in, &nh, &g.counter, &sw, &ss, &g.dflag, &seq};
+    return cu.LaunchKernel(g.f_read_signal, (unsigned)g.sm * 8, 1, 1, 256, 1, 1, 0, g.st, a, nullptr);
+}
+// The GPU waits for the CPU inside a kernel (no stream wait), then copies the CPU's output in.
+// 50 ms, far below the ~2 s timeout; after one wait gives up, the token's later waits return at once.
+static const unsigned long long kGpuWaitLimitNs = 50000000ull;
+static const int kCopiedSlot = 64;  // gst[64 + l]: the CPU's output copied in (wait_copy_kernel)
+static CUresult wait_copy(Sim& s, int l) {
+    unsigned n = kHiddenBytes / 16, want = (unsigned)l + 1;
+    unsigned long long limit = kGpuWaitLimitNs;
+    CUdeviceptr st = s.dgst + (CUdeviceptr)(3 * l + 2) * 8, stc = s.dgst + (CUdeviceptr)(kCopiedSlot + l) * 8;
+    void* a[] = {&s.g->ddone, &want, &s.dh_out, &s.d_hidden, &n, &st, &stc, &s.g->dtimed_out, &limit};
+    return cu.LaunchKernel(s.g->f_wait_copy, 1, 1, 1, n, 1, 1, 0, s.g->st, a, nullptr);
+}
+static CUresult signal_end(Sim& s) {
+    unsigned seq = kLayers + 1;
+    void* a[] = {&s.g->dflag, &seq};
+    return cu.LaunchKernel(s.g->f_signal, 1, 1, 1, 32, 1, 1, 0, s.g->st, a, nullptr);
+}
+
 static CUresult from_host(Sim& s, int l) {
     if (!s.zero_copy) return cu.MemcpyHtoDAsync(s.d_hidden, s.h_out, kHiddenBytes, s.g->st);
     unsigned n = kHiddenBytes / 16;
@@ -840,8 +937,11 @@ static void CUDA_CB token_done_cb(void* p) {
     *static_cast<Sim*>(p)->g->flag = 1;
 }
 
-enum Mech { DRIVER_SYNC, HOST_FUNC, MAILBOX, MAILBOX_GRAPH };
-static const char* kMechName[] = {"driver_sync", "host_func", "mailbox", "mailbox_graph"};
+enum Mech { DRIVER_SYNC, HOST_FUNC, MAILBOX, MAILBOX_GRAPH, KMAILBOX, KMAILBOX_GRAPH, FUSED, FUSED_GRAPH };
+static const char* kMechName[] = {"driver_sync",    "host_func",            "mailbox",       "mailbox_graph",
+                                  "kernel_mailbox", "kernel_mailbox_graph", "fused_mailbox", "fused_mailbox_graph"};
+static bool is_mailbox(Mech m) { return m != DRIVER_SYNC && m != HOST_FUNC; }  // the CPU side is mailbox_cpu
+static bool is_graph(Mech m) { return m == MAILBOX_GRAPH || m == KMAILBOX_GRAPH || m == FUSED_GRAPH; }
 
 static CUresult enqueue_host_func_token(Sim& s) {
     for (int l = 0; l < kLayers; ++l) {
@@ -858,10 +958,25 @@ static CUresult enqueue_mailbox_token(Sim& s) {
         TRY(gpu_layer(s, l));
         TRY(to_host(s, l));
         TRY(cu.StreamWriteValue32(g.st, g.dflag, (uint32_t)l + 1, 0));
+        TRY(gpu_hot(s, l));
         TRY(cu.StreamWaitValue32(g.st, g.ddone, (uint32_t)l + 1, 0x0));
         TRY(from_host(s, l));
     }
     return cu.StreamWriteValue32(g.st, g.dflag, kLayers + 1, 0);
+}
+// E15d: the same token without stream memory operations.
+static CUresult enqueue_kmailbox_token(Sim& s, bool fused) {
+    for (int l = 0; l < kLayers; ++l) {
+        if (fused) {
+            TRY(read_signal(s, l));
+        } else {
+            TRY(gpu_layer(s, l));
+            TRY(to_host_signal(s, l));
+        }
+        TRY(gpu_hot(s, l));
+        TRY(wait_copy(s, l));
+    }
+    return signal_end(s);
 }
 static void mailbox_cpu(Sim& s) {
     Gpu& g = *s.g;
@@ -887,10 +1002,10 @@ static void mailbox_cpu(Sim& s) {
     }
     wait_or_die(g.flag, kLayers + 1, 200000, "mailbox end");
 }
-static CUgraphExec capture_mailbox(Sim& s) {
+static CUgraphExec capture_mailbox(Sim& s, Mech m) {
     Gpu& g = *s.g;
     if (!cu.StreamBeginCapture || cu.StreamBeginCapture(g.st, 2) != 0) return nullptr;
-    CUresult r1 = enqueue_mailbox_token(s);
+    CUresult r1 = m == MAILBOX_GRAPH ? enqueue_mailbox_token(s) : enqueue_kmailbox_token(s, m == FUSED_GRAPH);
     CUgraph graph = nullptr;
     CUresult r2 = cu.StreamEndCapture(g.st, &graph);
     if (r1 || r2) {
@@ -907,6 +1022,7 @@ static void run_token(Sim& s, Mech m, CUgraphExec ex) {
     Gpu& g = *s.g;
     TokenRec& t = *s.cur;
     for (int i = 0; i < 3 * kLayers; ++i) s.gst[i] = 0;
+    for (int i = 0; i < kLayers; ++i) s.gst[kCopiedSlot + i] = 0;
     *g.flag = 0;
     *g.done = 0;
     t.t0 = now_us();
@@ -920,7 +1036,16 @@ static void run_token(Sim& s, Mech m, CUgraphExec ex) {
                     LayerRec& pr = s.cur->L[l - 1];
                     pr.launch_off = (float)((w0 - pr.cpu_end) - (wc0 - pr.cpu_end_cpu));
                 }
-                CK(cu.StreamSynchronize(g.st));
+                if (s.side) {  // E15d: the GPU goes on with its own experts while the CPU works
+                    double e0 = now_us();
+                    CK(cu.EventRecord(g.ev_side, g.st));
+                    CK(gpu_hot(s, l));
+                    flush(g);
+                    s.cur->L[l].side_enq = (float)(now_us() - e0);  // inside this layer's signal phase
+                    CK(cu.EventSynchronize(g.ev_side));
+                } else {
+                    CK(cu.StreamSynchronize(g.st));
+                }
                 float woff = (float)((now_us() - w0) - (thread_cpu_us() - wc0));
                 cpu_layer(s, l);
                 s.cur->L[l].wait_off = woff;
@@ -948,13 +1073,27 @@ static void run_token(Sim& s, Mech m, CUgraphExec ex) {
             t.enqueue = now_us() - t.t0;
             mailbox_cpu(s);
             break;
+        case KMAILBOX:
+        case FUSED:
+        case KMAILBOX_GRAPH:
+        case FUSED_GRAPH:
+            if (m == KMAILBOX || m == FUSED)
+                CK(enqueue_kmailbox_token(s, m == FUSED));
+            else
+                CK(cu.GraphLaunch(ex, g.st));
+            flush(g);
+            t.enqueue = now_us() - t.t0;
+            mailbox_cpu(s);
+            break;
     }
     t.total = now_us() - t.t0;
     drain_or_die(g, 200000, "token end");
+    if (*g.timed_out) fatal("a GPU-side wait gave up (layer " + std::to_string(*g.timed_out) + ")");
     for (int l = 0; l < kLayers; ++l) {
         t.gdone[l] = s.gst[3 * l];
         t.gdown[l] = s.gst[3 * l + 1];
         t.gres[l] = s.gst[3 * l + 2];
+        t.gcopied[l] = s.gst[kCopiedSlot + l];
     }
 }
 
@@ -1008,6 +1147,39 @@ static Cal calibrate(Sim& s) {
         }
         drain_or_die(g, 100000, "calibrate");
     }
+    return {off, best / 2, when};
+}
+// E15d: the same without the command queue. One polling kernel answers 200 rounds; round i: the
+// CPU writes done = i + 1 at t0, the GPU stamps its clock and sets flag = i + 1, the CPU sees it at
+// t1. The stamp is written before the flag. With hardware GPU scheduling on, a stream round trip
+// takes about 50 us, so calibrate()'s bound grew to 16 to 26 us (E15c-hags); this one stays small.
+static Cal calibrate_poll(Sim& s) {
+    Gpu& g = *s.g;
+    unsigned rounds = 200;
+    *g.flag = 0;
+    *g.done = 0;
+    for (unsigned i = 0; i < rounds; ++i) s.cal[i] = 0;
+    void* a[] = {&g.ddone, &g.dflag, &s.dcal, &rounds};
+    CK(cu.LaunchKernel(g.f_cal, 1, 1, 1, 32, 1, 1, 0, g.st, a, nullptr));
+    flush(g);
+    double best = 1e18, off = 0, when = 0;
+    for (unsigned i = 0; i < rounds; ++i) {
+        double t0 = now_us();
+        *g.done = i + 1;
+        wait_or_die(g.flag, i + 1, 50000, "calibrate_poll");
+        double t1 = now_us();
+        std::atomic_thread_fence(std::memory_order_acquire);
+        double gus = (double)s.cal[i] / 1000.0;
+        if (gus == 0) fatal("calibrate_poll: stamp missing");
+        if (t1 - t0 < best) {
+            best = t1 - t0;
+            off = gus - (t0 + t1) / 2;
+            when = (t0 + t1) / 2;
+        }
+    }
+    drain_or_die(g, 100000, "calibrate_poll");
+    *g.flag = 0;
+    *g.done = 0;
     return {off, best / 2, when};
 }
 // The offset changes slowly (two clocks): measured before and after a cell, used as a line.
@@ -1081,7 +1253,8 @@ static double pct_of(std::vector<double> v, double q) {
 struct CellInfo {
     Mech m;
     bool zc;
-    Cal c0, c1;
+    Cal c0, c1;    // polling-kernel calibration (E15d), used for the clock line
+    Cal c0s, c1s;  // the stream-wait calibration of versions 1 to 14, for comparison
     Clk clk;
     int nvml_every;
     double nvml_med_us, nvml_max_us;
@@ -1157,7 +1330,7 @@ static void analyse(const std::string& cell, const std::vector<TokenRec>& toks, 
                     break;
                 case P_UP:
                 case P_UP_GPU:
-                    if ((ci.m == MAILBOX || ci.m == MAILBOX_GRAPH) && r.store_lag > h)
+                    if (is_mailbox(ci.m) && r.store_lag > h)
                         cause = "main_thread_paused_before_release";
                     else if (ci.m == DRIVER_SYNC && r.launch_off > h)
                         cause = "main_thread_off_cpu_while_launching";
@@ -1243,6 +1416,39 @@ static void analyse(const std::string& cell, const std::vector<TokenRec>& toks, 
             sum_cpu_off += std::max(0.f, t.L[l].cpu_off);
             sum_late += std::max(0.f, t.L[l].wskew);
         }
+    {  // E15d: the copy-in after a kernel wait (gpu phase), and dss's calls before its wait (signal phase)
+        std::vector<double> cin, senq;
+        std::map<uint64_t, int> raw;  // the GPU clock's step shows in the raw differences
+        for (auto& t : toks)
+            for (int l = 0; l < kLayers; ++l) {
+                if (t.gcopied[l] && t.gres[l] && t.gcopied[l] >= t.gres[l]) {
+                    cin.push_back((t.gcopied[l] - t.gres[l]) / 1000.0);
+                    raw[t.gcopied[l] - t.gres[l]]++;
+                }
+                if (t.L[l].side_enq >= 0) senq.push_back(t.L[l].side_enq);
+            }
+        std::vector<std::pair<int, uint64_t>> top;
+        for (auto& kv : raw) top.push_back({kv.second, kv.first});
+        std::sort(top.rbegin(), top.rend());
+        std::string tj = "[";
+        for (size_t i = 0; i < top.size() && i < 6; ++i)
+            tj += (i ? "," : "") + std::string("[") + std::to_string(top[i].second) + "," + std::to_string(top[i].first) + "]";
+        tj += "]";
+        std::string oj = "[";  // every copy-in over 20 us (a pause of our kernel), up to 100
+        int on = 0;
+        for (auto& kv : raw)
+            if (kv.first > 20000)
+                for (int r = 0; r < kv.second && on < 100; ++r, ++on) oj += (on ? "," : "") + std::to_string(kv.first);
+        oj += "]";
+        std::printf("{\"test\":\"cell_e15d\",\"copy_in_over_20us_ns\":%s,", oj.c_str());
+        std::printf("\"cell\":\"%s\",\"copy_in_after_wait_median_us\":%s,"
+                    "\"copy_in_after_wait_p99_us\":%s,\"copy_in_ns_most_common\":%s,\"copy_in_distinct_values\":%zu,"
+                    "\"side_calls_before_wait_median_us\":%s,\"side_calls_before_wait_p99_us\":%s}\n",
+                    cell.c_str(), cin.empty() ? "null" : num(median_of(cin), 2).c_str(),
+                    cin.empty() ? "null" : num(pct_of(cin, 0.99), 2).c_str(), tj.c_str(), raw.size(),
+                    senq.empty() ? "null" : num(median_of(senq), 2).c_str(),
+                    senq.empty() ? "null" : num(pct_of(senq, 0.99), 2).c_str());
+    }
     std::printf("{\"test\":\"cell_off_cpu\",\"cell\":\"%s\",\"main_wait_off_cpu_ms_total\":%.2f,"
                 "\"cpu_layer_thread_off_cpu_ms_total\":%.2f,\"worker_late_start_ms_total\":%.2f,\"cycles_per_us\":%.1f,"
                 "\"cycles_per_us_min\":%.1f}\n",
@@ -1269,13 +1475,15 @@ static void analyse(const std::string& cell, const std::vector<TokenRec>& toks, 
     std::printf("{\"test\":\"tail_cell\",\"cell\":\"%s\",\"tokens\":%zu,\"median_us\":%.1f,\"p90_us\":%.1f,"
                 "\"p99_us\":%.1f,\"max_us\":%.1f,\"slow_tokens\":%d,\"slow_rule\":\"over 1.5 x median\","
                 "\"slow_token_t_ms\":%s,\"slow_by_worst_phase\":%s,\"slow_by_cause\":%s,\"phase_median_us\":%s,"
-                "\"phase_p99_us\":%s,\"clock_offset_err_us\":%.2f,\"clock_offset_change_us\":%.2f,"
+                "\"phase_p99_us\":%s,\"clock_cal\":\"poll_kernel\",\"clock_offset_err_poll_us\":%.2f,"
+                "\"clock_offset_err_stream_us\":%.2f,\"clock_offset_poll_minus_stream_us\":%.2f,"
+                "\"clock_offset_change_poll_us\":%.2f,"
                 "\"clock_drift_ppm\":%.2f,\"stamps_missing_tokens\":%ld,\"nvml_every\":%d,"
                 "\"nvml_call_median_us\":%.1f,\"nvml_call_max_us\":%.1f,\"data_ok\":%s,"
                 "\"interrupts_per_s_all_lps\":%.0f,\"dpcs_per_s_all_lps\":%.0f,%s}\n",
                 cell.c_str(), toks.size(), med, pct_of(tot, 0.9), pct_of(tot, 0.99), pct_of(tot, 1.0), slow,
                 slow_times.c_str(), bp.c_str(), cz.c_str(), pm.c_str(), p99.c_str(), std::max(ci.c0.err, ci.c1.err),
-                ci.c1.off - ci.c0.off, ci.clk.slope * 1e6, stamps_missing, ci.nvml_every, ci.nvml_med_us,
+                std::max(ci.c0s.err, ci.c1s.err), ci.c0.off - ci.c0s.off, ci.c1.off - ci.c0.off, ci.clk.slope * 1e6, stamps_missing, ci.nvml_every, ci.nvml_med_us,
                 ci.nvml_max_us, data_ok ? "true" : "false",
                 c.ok ? sum(c.v[0]) : -1.0, c.ok ? sum(c.v[1]) : -1.0, counters_json(c).c_str());
     std::fflush(stdout);
@@ -1300,10 +1508,12 @@ static void gpu_warm(Sim& s, double ms) {
 
 static void tail_cell(Sim& s, int n_lp, const std::string& variant, Mech m, bool zc) {
     s.zero_copy = zc;
-    std::string cell = variant + "/" + (zc ? "zero_copy" : "copy_engine") + "/" + kMechName[m];
+    if (!zc && (m != DRIVER_SYNC || s.side)) fatal("copy engines: driver sync, in turns, only");
+    if (s.side && m == HOST_FUNC) fatal("host_func has no side-by-side cell");
+    std::string cell = variant + "/" + (zc ? "zero_copy" : "copy_engine") + "/" + kMechName[m] + (s.side ? "+side" : "");
     CUgraphExec ex = nullptr;
-    if (m == MAILBOX_GRAPH) {
-        ex = capture_mailbox(s);
+    if (is_graph(m)) {
+        ex = capture_mailbox(s, m);
         if (!ex) {
             std::printf("{\"test\":\"tail_cell\",\"cell\":\"%s\",\"error\":\"graph capture failed\"}\n", cell.c_str());
             std::fflush(stdout);
@@ -1315,7 +1525,8 @@ static void tail_cell(Sim& s, int n_lp, const std::string& variant, Mech m, bool
     ci.m = m;
     ci.zc = zc;
     ci.nvml_every = g_nvml_every;
-    ci.c0 = calibrate(s);
+    ci.c0s = calibrate(s);
+    ci.c0 = calibrate_poll(s);
     reset_hidden(s);
     s.read_ideal = m == HOST_FUNC;
     s.confine_cb = m == HOST_FUNC && (s.confine_mask != 0 || s.cb_ideal >= 0);
@@ -1336,7 +1547,8 @@ static void tail_cell(Sim& s, int n_lp, const std::string& variant, Mech m, bool
         toks[k].sm_mhz = mhz;  // the last reading
     }
     Counters c = g_pdh.stop(n_lp);
-    ci.c1 = calibrate(s);
+    ci.c1 = calibrate_poll(s);
+    ci.c1s = calibrate(s);
     s.read_ideal = false;
     s.confine_cb = false;
     ci.clk.off0 = ci.c0.off;
@@ -1903,6 +2115,14 @@ int main(int argc, char** argv) {
     CK(cu.ModuleGetFunction(&g.f_copy_stamp, mod, "copy_stamp_kernel"));
     CK(cu.ModuleGetFunction(&g.f_stamp, mod, "stamp_kernel"));
     CK(cu.ModuleGetFunction(&g.f_copy_stamp_end, mod, "copy_stamp_end_kernel"));
+    CK(cu.ModuleGetFunction(&g.f_copy_signal, mod, "copy_signal_kernel"));
+    CK(cu.ModuleGetFunction(&g.f_wait_copy, mod, "wait_copy_kernel"));
+    CK(cu.ModuleGetFunction(&g.f_signal, mod, "signal_kernel"));
+    CK(cu.ModuleGetFunction(&g.f_read_signal, mod, "read_signal_kernel"));
+    CK(cu.ModuleGetFunction(&g.f_cal, mod, "cal_kernel"));
+    CK(cu.MemAlloc(&g.counter, 4));
+    CK(cu.MemsetD8(g.counter, 0, 4));
+    CK(cu.EventCreate(&g.ev_side, 0x2));  // CU_EVENT_DISABLE_TIMING
     CK(cu.StreamCreate(&g.st, 1));
     for (auto& e : g.ev) CK(cu.EventCreate(&e, 0));
     CK(cu.MemAlloc(&g.out, 4));
@@ -1921,6 +2141,9 @@ int main(int argc, char** argv) {
     g.load_flag = static_cast<volatile uint32_t*>(box) + 32;
     *g.load_flag = 0;
     g.dload = dbox + 128;
+    g.timed_out = static_cast<volatile uint32_t*>(box) + 48;
+    *g.timed_out = 0;
+    g.dtimed_out = dbox + 192;
     CK(cu.StreamCreate(&g.st2, 1));
 
     Sim s;
@@ -1941,6 +2164,10 @@ int main(int argc, char** argv) {
     CK(cu.MemHostGetDevicePointer(&s.dh_in, hin, 0));
     CK(cu.MemHostGetDevicePointer(&s.dh_out, hout, 0));
     CK(cu.MemHostGetDevicePointer(&s.dgst, hst, 0));
+    void* hcal = nullptr;
+    CK(cu.MemHostAlloc(&hcal, 4096, 0x01 | 0x02));
+    s.cal = static_cast<volatile uint64_t*>(hcal);
+    CK(cu.MemHostGetDevicePointer(&s.dcal, hcal, 0));
     for (int l = 0; l < kLayers; ++l) s.cb[l] = {&s, l};
 
     calibrate_cycles();
@@ -2085,8 +2312,17 @@ int main(int argc, char** argv) {
                 gnoise.start(dev, gn, g.sm);
                 double nt0 = now_us();
                 std::string vname = std::string(v.name) + (nn ? "+noise" + ns : "") + (gn ? "+gpu" + gns : "");
-                for (const std::string& c : cells) {
-                    if (c == "mg") tail_cell(s, n_lp, vname, MAILBOX_GRAPH, true);
+                for (const std::string& c0 : cells) {
+                    // E15d: a trailing "s" on a mechanism's code means side by side (kgs, fgs, mgs, dss)
+                    s.side = c0.size() == 3 && c0.back() == 's';
+                    std::string c = s.side ? c0.substr(0, 2) : c0;
+                    if (s.side && c != "kg" && c != "fg" && c != "mg" && c != "ds" && c != "km" && c != "fm" && c != "mb")
+                        fatal("no side-by-side cell " + c0);
+                    if (c == "km") tail_cell(s, n_lp, vname, KMAILBOX, true);
+                    else if (c == "kg") tail_cell(s, n_lp, vname, KMAILBOX_GRAPH, true);
+                    else if (c == "fm") tail_cell(s, n_lp, vname, FUSED, true);
+                    else if (c == "fg") tail_cell(s, n_lp, vname, FUSED_GRAPH, true);
+                    else if (c == "mg") tail_cell(s, n_lp, vname, MAILBOX_GRAPH, true);
                     else if (c == "mb") tail_cell(s, n_lp, vname, MAILBOX, true);
                     else if (c == "hf") tail_cell(s, n_lp, vname, HOST_FUNC, true);
                     else if (c == "ds") tail_cell(s, n_lp, vname, DRIVER_SYNC, true);
@@ -2094,6 +2330,7 @@ int main(int argc, char** argv) {
                     else if (c == "idle") std::this_thread::sleep_for(std::chrono::seconds(3));
                     else if (c == "bigk") gpu_warm(s, 3000);  // back-to-back 64 MiB reads, like decoding
                     else fatal("unknown cell " + c);
+                    s.side = false;
                     if (gnoise.failed) fatal("gpu noise failed during cell " + c);  // fix check n1
                 }
                 noise.stop();

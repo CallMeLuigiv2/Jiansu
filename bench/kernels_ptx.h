@@ -13,6 +13,8 @@ static const char kKernelsPtx[] = R"PTX(
 .address_size 64
 
 	// .globl	gpu_read_kernel
+// _ZZ16wait_copy_kernelE2ok has been demoted
+// _ZZ18read_signal_kernelE4last has been demoted
 
 .visible .entry gpu_read_kernel(
 	.param .u64 gpu_read_kernel_param_0,
@@ -484,6 +486,481 @@ $L__BB9_7:
 	membar.sys;
 
 $L__BB9_10:
+	ret;
+
+}
+	// .globl	copy_signal_kernel
+.visible .entry copy_signal_kernel(
+	.param .u64 copy_signal_kernel_param_0,
+	.param .u64 copy_signal_kernel_param_1,
+	.param .u32 copy_signal_kernel_param_2,
+	.param .u64 copy_signal_kernel_param_3,
+	.param .u64 copy_signal_kernel_param_4,
+	.param .u32 copy_signal_kernel_param_5
+)
+{
+	.reg .pred 	%p<3>;
+	.reg .b32 	%r<12>;
+	.reg .b64 	%rd<13>;
+
+
+	ld.param.u64 	%rd1, [copy_signal_kernel_param_0];
+	ld.param.u64 	%rd2, [copy_signal_kernel_param_1];
+	ld.param.u32 	%r3, [copy_signal_kernel_param_2];
+	ld.param.u64 	%rd3, [copy_signal_kernel_param_3];
+	ld.param.u64 	%rd4, [copy_signal_kernel_param_4];
+	ld.param.u32 	%r2, [copy_signal_kernel_param_5];
+	mov.u32 	%r1, %tid.x;
+	setp.ge.u32 	%p1, %r1, %r3;
+	@%p1 bra 	$L__BB10_2;
+
+	cvta.to.global.u64 	%rd5, %rd1;
+	cvta.to.global.u64 	%rd6, %rd2;
+	mul.wide.u32 	%rd7, %r1, 16;
+	add.s64 	%rd8, %rd6, %rd7;
+	add.s64 	%rd9, %rd5, %rd7;
+	ld.global.nc.v4.u32 	{%r4, %r5, %r6, %r7}, [%rd9];
+	st.global.v4.u32 	[%rd8], {%r4, %r5, %r6, %r7};
+
+$L__BB10_2:
+	membar.sys;
+	bar.sync 	0;
+	setp.ne.s32 	%p2, %r1, 0;
+	@%p2 bra 	$L__BB10_4;
+
+	// begin inline asm
+	mov.u64 %rd10, %globaltimer;
+	// end inline asm
+	cvta.to.global.u64 	%rd11, %rd3;
+	cvta.to.global.u64 	%rd12, %rd4;
+	st.global.u64 	[%rd11], %rd10;
+	st.volatile.global.u32 	[%rd12], %r2;
+	membar.sys;
+
+$L__BB10_4:
+	ret;
+
+}
+	// .globl	wait_copy_kernel
+.visible .entry wait_copy_kernel(
+	.param .u64 wait_copy_kernel_param_0,
+	.param .u32 wait_copy_kernel_param_1,
+	.param .u64 wait_copy_kernel_param_2,
+	.param .u64 wait_copy_kernel_param_3,
+	.param .u32 wait_copy_kernel_param_4,
+	.param .u64 wait_copy_kernel_param_5,
+	.param .u64 wait_copy_kernel_param_6,
+	.param .u64 wait_copy_kernel_param_7,
+	.param .u64 wait_copy_kernel_param_8
+)
+{
+	.reg .pred 	%p<9>;
+	.reg .b32 	%r<16>;
+	.reg .b64 	%rd<22>;
+	// demoted variable
+	.shared .align 4 .u32 _ZZ16wait_copy_kernelE2ok;
+
+	ld.param.u64 	%rd4, [wait_copy_kernel_param_0];
+	ld.param.u32 	%r2, [wait_copy_kernel_param_1];
+	ld.param.u64 	%rd5, [wait_copy_kernel_param_2];
+	ld.param.u64 	%rd6, [wait_copy_kernel_param_3];
+	ld.param.u32 	%r3, [wait_copy_kernel_param_4];
+	ld.param.u64 	%rd7, [wait_copy_kernel_param_5];
+	ld.param.u64 	%rd8, [wait_copy_kernel_param_6];
+	ld.param.u64 	%rd10, [wait_copy_kernel_param_7];
+	ld.param.u64 	%rd9, [wait_copy_kernel_param_8];
+	cvta.to.global.u64 	%rd1, %rd10;
+	mov.u32 	%r1, %tid.x;
+	setp.ne.s32 	%p1, %r1, 0;
+	@%p1 bra 	$L__BB11_9;
+
+	mov.u32 	%r4, 1;
+	st.shared.u32 	[_ZZ16wait_copy_kernelE2ok], %r4;
+	ld.volatile.global.u32 	%r5, [%rd1];
+	setp.eq.s32 	%p2, %r5, 0;
+	@%p2 bra 	$L__BB11_3;
+
+	mov.u32 	%r6, 0;
+	st.shared.u32 	[_ZZ16wait_copy_kernelE2ok], %r6;
+	bra.uni 	$L__BB11_7;
+
+$L__BB11_3:
+	// begin inline asm
+	mov.u64 %rd11, %globaltimer;
+	// end inline asm
+	cvta.to.global.u64 	%rd3, %rd4;
+
+$L__BB11_4:
+	ld.volatile.global.u32 	%r7, [%rd3];
+	sub.s32 	%r8, %r7, %r2;
+	setp.gt.s32 	%p3, %r8, -1;
+	@%p3 bra 	$L__BB11_7;
+
+	// begin inline asm
+	mov.u64 %rd12, %globaltimer;
+	// end inline asm
+	sub.s64 	%rd13, %rd12, %rd11;
+	setp.le.u64 	%p4, %rd13, %rd9;
+	@%p4 bra 	$L__BB11_4;
+
+	mov.u32 	%r9, 0;
+	st.shared.u32 	[_ZZ16wait_copy_kernelE2ok], %r9;
+	st.volatile.global.u32 	[%rd1], %r2;
+	membar.sys;
+
+$L__BB11_7:
+	membar.sys;
+	ld.shared.u32 	%r10, [_ZZ16wait_copy_kernelE2ok];
+	setp.eq.s32 	%p5, %r10, 0;
+	@%p5 bra 	$L__BB11_9;
+
+	// begin inline asm
+	mov.u64 %rd14, %globaltimer;
+	// end inline asm
+	cvta.to.global.u64 	%rd15, %rd7;
+	st.global.u64 	[%rd15], %rd14;
+
+$L__BB11_9:
+	bar.sync 	0;
+	ld.shared.u32 	%r11, [_ZZ16wait_copy_kernelE2ok];
+	setp.eq.s32 	%p6, %r11, 0;
+	@%p6 bra 	$L__BB11_14;
+
+	membar.sys;
+	setp.ge.u32 	%p7, %r1, %r3;
+	@%p7 bra 	$L__BB11_12;
+
+	mul.wide.u32 	%rd17, %r1, 16;
+	add.s64 	%rd16, %rd5, %rd17;
+	cvta.to.global.u64 	%rd18, %rd6;
+	add.s64 	%rd19, %rd18, %rd17;
+	// begin inline asm
+	ld.volatile.global.v4.s32 {%r12, %r13, %r14, %r15}, [%rd16];
+	// end inline asm
+	st.global.v4.u32 	[%rd19], {%r12, %r13, %r14, %r15};
+
+$L__BB11_12:
+	bar.sync 	0;
+	@%p1 bra 	$L__BB11_14;
+
+	// begin inline asm
+	mov.u64 %rd20, %globaltimer;
+	// end inline asm
+	cvta.to.global.u64 	%rd21, %rd8;
+	st.global.u64 	[%rd21], %rd20;
+
+$L__BB11_14:
+	ret;
+
+}
+	// .globl	signal_kernel
+.visible .entry signal_kernel(
+	.param .u64 signal_kernel_param_0,
+	.param .u32 signal_kernel_param_1
+)
+{
+	.reg .pred 	%p<2>;
+	.reg .b32 	%r<5>;
+	.reg .b64 	%rd<3>;
+
+
+	ld.param.u64 	%rd1, [signal_kernel_param_0];
+	ld.param.u32 	%r1, [signal_kernel_param_1];
+	mov.u32 	%r2, %tid.x;
+	mov.u32 	%r3, %ctaid.x;
+	or.b32  	%r4, %r2, %r3;
+	setp.ne.s32 	%p1, %r4, 0;
+	@%p1 bra 	$L__BB12_2;
+
+	cvta.to.global.u64 	%rd2, %rd1;
+	membar.sys;
+	st.volatile.global.u32 	[%rd2], %r1;
+	membar.sys;
+
+$L__BB12_2:
+	ret;
+
+}
+	// .globl	read_signal_kernel
+.visible .entry read_signal_kernel(
+	.param .u64 read_signal_kernel_param_0,
+	.param .u64 read_signal_kernel_param_1,
+	.param .u64 read_signal_kernel_param_2,
+	.param .u64 read_signal_kernel_param_3,
+	.param .u64 read_signal_kernel_param_4,
+	.param .u32 read_signal_kernel_param_5,
+	.param .u64 read_signal_kernel_param_6,
+	.param .u64 read_signal_kernel_param_7,
+	.param .u64 read_signal_kernel_param_8,
+	.param .u64 read_signal_kernel_param_9,
+	.param .u32 read_signal_kernel_param_10
+)
+{
+	.reg .pred 	%p<13>;
+	.reg .f32 	%f<3>;
+	.reg .b32 	%r<211>;
+	.reg .b64 	%rd<53>;
+	// demoted variable
+	.shared .align 4 .u32 _ZZ18read_signal_kernelE4last;
+
+	ld.param.u64 	%rd25, [read_signal_kernel_param_0];
+	ld.param.u64 	%rd19, [read_signal_kernel_param_1];
+	ld.param.u64 	%rd20, [read_signal_kernel_param_2];
+	ld.param.u64 	%rd26, [read_signal_kernel_param_3];
+	ld.param.u64 	%rd21, [read_signal_kernel_param_4];
+	ld.param.u32 	%r66, [read_signal_kernel_param_5];
+	ld.param.u64 	%rd27, [read_signal_kernel_param_6];
+	ld.param.u64 	%rd22, [read_signal_kernel_param_7];
+	ld.param.u64 	%rd23, [read_signal_kernel_param_8];
+	ld.param.u64 	%rd24, [read_signal_kernel_param_9];
+	ld.param.u32 	%r67, [read_signal_kernel_param_10];
+	cvta.to.global.u64 	%rd1, %rd25;
+	cvta.to.global.u64 	%rd2, %rd26;
+	cvta.to.global.u64 	%rd3, %rd27;
+	mov.u32 	%r1, %nctaid.x;
+	cvt.u64.u32 	%rd4, %r1;
+	mov.u32 	%r2, %ntid.x;
+	cvt.u64.u32 	%rd5, %r2;
+	mul.wide.u32 	%rd6, %r1, %r2;
+	mov.u32 	%r84, %ctaid.x;
+	mul.wide.u32 	%rd28, %r84, %r2;
+	mov.u32 	%r210, %tid.x;
+	cvt.u64.u32 	%rd29, %r210;
+	add.s64 	%rd51, %rd28, %rd29;
+	mul.lo.s64 	%rd8, %rd6, 3;
+	add.s64 	%rd30, %rd51, %rd8;
+	setp.ge.u64 	%p1, %rd30, %rd19;
+	mov.u32 	%r186, 0;
+	mov.u32 	%r187, %r186;
+	mov.u32 	%r188, %r186;
+	mov.u32 	%r189, %r186;
+	mov.u32 	%r190, %r186;
+	mov.u32 	%r191, %r186;
+	mov.u32 	%r192, %r186;
+	mov.u32 	%r193, %r186;
+	mov.u32 	%r194, %r186;
+	mov.u32 	%r195, %r186;
+	mov.u32 	%r196, %r186;
+	mov.u32 	%r197, %r186;
+	mov.u32 	%r206, %r186;
+	mov.u32 	%r207, %r186;
+	mov.u32 	%r208, %r186;
+	mov.u32 	%r209, %r186;
+	@%p1 bra 	$L__BB13_3;
+
+	shl.b64 	%rd31, %rd51, 4;
+	add.s64 	%rd50, %rd1, %rd31;
+	mul.lo.s64 	%rd32, %rd4, %rd5;
+	shl.b64 	%rd10, %rd32, 4;
+
+$L__BB13_2:
+	ld.global.nc.v4.u32 	{%r101, %r102, %r103, %r104}, [%rd50];
+	add.s64 	%rd33, %rd50, %rd10;
+	ld.global.nc.v4.u32 	{%r109, %r110, %r111, %r112}, [%rd33];
+	add.s64 	%rd34, %rd33, %rd10;
+	ld.global.nc.v4.u32 	{%r117, %r118, %r119, %r120}, [%rd34];
+	add.s64 	%rd35, %rd34, %rd10;
+	add.s64 	%rd50, %rd35, %rd10;
+	ld.global.nc.v4.u32 	{%r125, %r126, %r127, %r128}, [%rd35];
+	xor.b32  	%r206, %r101, %r206;
+	xor.b32  	%r207, %r102, %r207;
+	xor.b32  	%r208, %r103, %r208;
+	xor.b32  	%r209, %r104, %r209;
+	xor.b32  	%r194, %r109, %r194;
+	xor.b32  	%r195, %r110, %r195;
+	xor.b32  	%r196, %r111, %r196;
+	xor.b32  	%r197, %r112, %r197;
+	xor.b32  	%r190, %r117, %r190;
+	xor.b32  	%r191, %r118, %r191;
+	xor.b32  	%r192, %r119, %r192;
+	xor.b32  	%r193, %r120, %r193;
+	xor.b32  	%r186, %r125, %r186;
+	xor.b32  	%r187, %r126, %r187;
+	xor.b32  	%r188, %r127, %r188;
+	xor.b32  	%r189, %r128, %r189;
+	shl.b64 	%rd36, %rd6, 2;
+	add.s64 	%rd51, %rd36, %rd51;
+	add.s64 	%rd37, %rd51, %rd8;
+	setp.lt.u64 	%p2, %rd37, %rd19;
+	@%p2 bra 	$L__BB13_2;
+
+$L__BB13_3:
+	setp.ge.u64 	%p3, %rd51, %rd19;
+	@%p3 bra 	$L__BB13_5;
+
+$L__BB13_4:
+	shl.b64 	%rd38, %rd51, 4;
+	add.s64 	%rd39, %rd1, %rd38;
+	ld.global.nc.v4.u32 	{%r133, %r134, %r135, %r136}, [%rd39];
+	xor.b32  	%r206, %r133, %r206;
+	xor.b32  	%r207, %r134, %r207;
+	xor.b32  	%r208, %r135, %r208;
+	xor.b32  	%r209, %r136, %r209;
+	add.s64 	%rd51, %rd51, %rd6;
+	setp.lt.u64 	%p4, %rd51, %rd19;
+	@%p4 bra 	$L__BB13_4;
+
+$L__BB13_5:
+	xor.b32  	%r141, %r187, %r186;
+	xor.b32  	%r142, %r141, %r188;
+	xor.b32  	%r143, %r142, %r189;
+	xor.b32  	%r144, %r143, %r190;
+	xor.b32  	%r145, %r144, %r191;
+	xor.b32  	%r146, %r145, %r192;
+	xor.b32  	%r147, %r146, %r193;
+	xor.b32  	%r148, %r147, %r194;
+	xor.b32  	%r149, %r148, %r195;
+	xor.b32  	%r150, %r149, %r196;
+	xor.b32  	%r151, %r150, %r197;
+	xor.b32  	%r152, %r151, %r206;
+	xor.b32  	%r153, %r152, %r207;
+	xor.b32  	%r154, %r153, %r208;
+	xor.b32  	%r155, %r154, %r209;
+	setp.ne.s32 	%p5, %r155, 1592594996;
+	@%p5 bra 	$L__BB13_7;
+
+	cvta.to.global.u64 	%rd40, %rd20;
+	mov.u32 	%r156, 1592594996;
+	st.global.u32 	[%rd40], %r156;
+
+$L__BB13_7:
+	bar.sync 	0;
+	setp.ne.s32 	%p6, %r210, 0;
+	@%p6 bra 	$L__BB13_9;
+
+	membar.gl;
+	atom.global.add.u32 	%r157, [%rd3], 1;
+	add.s32 	%r158, %r1, -1;
+	setp.eq.s32 	%p7, %r157, %r158;
+	selp.u32 	%r159, 1, 0, %p7;
+	st.shared.u32 	[_ZZ18read_signal_kernelE4last], %r159;
+
+$L__BB13_9:
+	bar.sync 	0;
+	ld.shared.u32 	%r160, [_ZZ18read_signal_kernelE4last];
+	setp.eq.s32 	%p8, %r160, 0;
+	@%p8 bra 	$L__BB13_17;
+
+	membar.gl;
+	@%p6 bra 	$L__BB13_12;
+
+	ld.global.f32 	%f1, [%rd2];
+	add.f32 	%f2, %f1, 0f3F800000;
+	st.global.f32 	[%rd2], %f2;
+	// begin inline asm
+	mov.u64 %rd41, %globaltimer;
+	// end inline asm
+	cvta.to.global.u64 	%rd42, %rd22;
+	st.global.u64 	[%rd42], %rd41;
+
+$L__BB13_12:
+	bar.sync 	0;
+	setp.ge.u32 	%p10, %r210, %r66;
+	@%p10 bra 	$L__BB13_15;
+
+	cvta.to.global.u64 	%rd18, %rd21;
+
+$L__BB13_14:
+	mul.wide.u32 	%rd43, %r210, 16;
+	add.s64 	%rd44, %rd18, %rd43;
+	add.s64 	%rd45, %rd2, %rd43;
+	ld.global.v4.u32 	{%r161, %r162, %r163, %r164}, [%rd45];
+	st.global.v4.u32 	[%rd44], {%r161, %r162, %r163, %r164};
+	add.s32 	%r210, %r210, %r2;
+	setp.lt.u32 	%p11, %r210, %r66;
+	@%p11 bra 	$L__BB13_14;
+
+$L__BB13_15:
+	membar.sys;
+	bar.sync 	0;
+	@%p6 bra 	$L__BB13_17;
+
+	// begin inline asm
+	mov.u64 %rd46, %globaltimer;
+	// end inline asm
+	cvta.to.global.u64 	%rd47, %rd23;
+	cvta.to.global.u64 	%rd48, %rd24;
+	st.global.u64 	[%rd47], %rd46;
+	st.volatile.global.u32 	[%rd48], %r67;
+	membar.sys;
+	mov.u32 	%r169, 0;
+	st.global.u32 	[%rd3], %r169;
+
+$L__BB13_17:
+	ret;
+
+}
+	// .globl	cal_kernel
+.visible .entry cal_kernel(
+	.param .u64 cal_kernel_param_0,
+	.param .u64 cal_kernel_param_1,
+	.param .u64 cal_kernel_param_2,
+	.param .u32 cal_kernel_param_3
+)
+{
+	.reg .pred 	%p<6>;
+	.reg .b32 	%r<12>;
+	.reg .b64 	%rd<18>;
+
+
+	ld.param.u64 	%rd7, [cal_kernel_param_0];
+	ld.param.u64 	%rd8, [cal_kernel_param_1];
+	ld.param.u64 	%rd9, [cal_kernel_param_2];
+	ld.param.u32 	%r4, [cal_kernel_param_3];
+	mov.u32 	%r5, %ctaid.x;
+	mov.u32 	%r6, %tid.x;
+	or.b32  	%r7, %r5, %r6;
+	setp.ne.s32 	%p1, %r7, 0;
+	@%p1 bra 	$L__BB14_7;
+
+	// begin inline asm
+	mov.u64 %rd17, %globaltimer;
+	// end inline asm
+	setp.eq.s32 	%p2, %r4, 0;
+	@%p2 bra 	$L__BB14_7;
+
+	cvta.to.global.u64 	%rd2, %rd8;
+	cvta.to.global.u64 	%rd3, %rd9;
+	cvta.to.global.u64 	%rd4, %rd7;
+	mov.u32 	%r11, 0;
+
+$L__BB14_3:
+	not.b32 	%r2, %r11;
+
+$L__BB14_4:
+	ld.volatile.global.u32 	%r9, [%rd4];
+	add.s32 	%r10, %r9, %r2;
+	setp.lt.s32 	%p3, %r10, 0;
+	@%p3 bra 	$L__BB14_6;
+	bra.uni 	$L__BB14_5;
+
+$L__BB14_6:
+	// begin inline asm
+	mov.u64 %rd15, %globaltimer;
+	// end inline asm
+	sub.s64 	%rd16, %rd15, %rd17;
+	setp.lt.u64 	%p5, %rd16, 50000001;
+	@%p5 bra 	$L__BB14_4;
+	bra.uni 	$L__BB14_7;
+
+$L__BB14_5:
+	// begin inline asm
+	mov.u64 %rd11, %globaltimer;
+	// end inline asm
+	mul.wide.u32 	%rd13, %r11, 8;
+	add.s64 	%rd14, %rd3, %rd13;
+	st.volatile.global.u64 	[%rd14], %rd11;
+	membar.sys;
+	add.s32 	%r11, %r11, 1;
+	st.volatile.global.u32 	[%rd2], %r11;
+	membar.sys;
+	// begin inline asm
+	mov.u64 %rd17, %globaltimer;
+	// end inline asm
+	setp.lt.u32 	%p4, %r11, %r4;
+	@%p4 bra 	$L__BB14_3;
+
+$L__BB14_7:
 	ret;
 
 }

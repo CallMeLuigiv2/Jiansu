@@ -30,6 +30,13 @@
 //      thread spinning on LP 0 (where the GPU's interrupts go), so LP 0 never sleeps: if the
 //      per-step cost drops, waking LP 0 is part of it.
 //  REF the same round trip through a kernel that polls host memory (no queue operation per trip).
+// Version 4 (E15d) adds:
+//  W1b a blocked wait followed by a kernel (the mailbox's case) against a wait followed by a
+//      write, at D = 0, 30 and 100 us, the same way as W1 (64 pairs per submission).
+//  W3  kernel_event: an event record between kernels (only the kernels are watched), and graph
+//      trains: the same trains recorded once as a CUDA graph and started by one call, so their
+//      gaps are the GPU's own, not the pace of the CPU's enqueue calls. In a graph the stream
+//      writes use the values 1 to n, and the flag is reset before each launch.
 // The main thread runs on LP 2 (not LP 0: E15c-diag). The GPU is warmed before each part.
 // A GPU wait is normally released within 1 to 2 ms. Every watchdog calls die(), and exit runs
 // release_all() (atexit), which releases every queued wait; the watchdogs fire after 50 to 200 ms.
@@ -140,7 +147,7 @@ int main() {
     SetConsoleCtrlHandler(on_console, TRUE);
 #endif
     std::atexit(release_all);  // also on CK()'s exit(2): no GPU wait is left queued
-    std::printf("{\"test\":\"system\",\"probe\":\"wait-anatomy-3\",\"unix_time\":%lld,\"cpu\":%s,%s}\n",
+    std::printf("{\"test\":\"system\",\"probe\":\"wait-anatomy-4\",\"unix_time\":%lld,\"cpu\":%s,%s}\n",
                 (long long)std::time(nullptr), jstr(cpu_brand()).c_str(), os_json().c_str());
     std::fflush(stdout);
     if (!load_driver() || !cu.StreamWaitValue32 || !cu.StreamWriteValue32) {
@@ -277,6 +284,77 @@ int main() {
         gpu_state("w1_end");
     }
 
+    // ---- W1b: what follows a blocked wait: a write (as in W1) or a tiny kernel (the mailbox's case,
+    // E15c-hags left it untested). The kernel adds 1 to a float in host memory; the count is reset
+    // before each batch, while the GPU is idle.
+    {
+        std::vector<int> delays = {0, 30, 100};
+        std::mt19937 rng(11);
+        gpu_state("w1b_start");
+        warm(500);
+        for (int pass = 1; pass <= 2; ++pass) {
+            std::shuffle(delays.begin(), delays.end(), rng);
+            for (int d : delays)
+                for (int after_kernel = 0; after_kernel <= 1; ++after_kernel) {
+                    warm(80);
+                    for (double w0 = now_us(); sm_mhz_now() < 2000 && now_us() - w0 < 1e6;) warm(50);
+                    unsigned mhz_start = sm_mhz_now();
+                    std::vector<double> ans;
+                    ans.reserve(1 << 14);
+                    long ops = 0;
+                    double c[3];
+                    pc.start();
+                    double s0 = now_us();
+                    while ((now_us() - s0 < 150000 || ans.size() < 150) && now_us() - s0 < 5e6) {
+                        *g_count = 0.0f;
+                        std::atomic_thread_fence(std::memory_order_seq_cst);
+                        for (int i = 0; i < 64; ++i) {
+                            CK(cu.StreamWaitValue32(st, ddone, seq + i, 0x0));
+                            if (after_kernel) {
+                                void* a[] = {&dcount};
+                                CK(cu.LaunchKernel(f_tiny, 1, 1, 1, 32, 1, 1, 0, st, a, nullptr));
+                            } else {
+                                CK(cu.StreamWriteValue32(st, dflag, seq + i, 0));
+                            }
+                        }
+                        flush("w1b flush");
+                        double seen = now_us();
+                        for (int i = 0; i < 64; ++i) {
+                            while (now_us() < seen + d) {
+                            }
+                            double tw = now_us();
+                            g_box[16] = seq + i;
+                            if (after_kernel) {
+                                double t0 = now_us();
+                                while (*g_count < (float)(i + 1))
+                                    if (now_us() - t0 > 50000) die("w1b trip (kernel)");
+                            } else {
+                                wait_word(0, seq + i, 50000, "w1b trip (write)");
+                            }
+                            double ts = now_us();
+                            if (i > 0) ans.push_back(ts - tw);
+                            seen = ts;
+                            ++ops;
+                        }
+                        seq += 64;
+                        drain("w1b batch");
+                    }
+                    double el = (now_us() - s0) / 1e6;
+                    pc.stop(c);
+                    unsigned mhz_end = sm_mhz_now();
+                    Stats st1 = stats(ans);
+                    std::printf("{\"test\":\"w1b\",\"after_wait\":\"%s\",\"pass\":%d,\"delay_us\":%d,\"trips\":%zu,"
+                                "\"answer_median_us\":%.2f,\"answer_p10_us\":%.2f,\"answer_p90_us\":%.2f,"
+                                "\"sm_mhz_start\":%u,\"sm_mhz_end\":%u,\"cold\":%s,%s}\n",
+                                after_kernel ? "kernel" : "write", pass, d, ans.size(), st1.median, st1.p10, st1.p90,
+                                mhz_start, mhz_end, mhz_start < 2000 ? "true" : "false",
+                                lp0_json(c, (double)ops, el).c_str());
+                    std::fflush(stdout);
+                }
+        }
+        gpu_state("w1b_end");
+    }
+
     // ---- W2: waits that never block (the value is in memory before the GPU reaches the wait)
     {
         const char* kinds[] = {"writes_only", "satisfied_wait_then_write", "satisfied_waits_then_one_write"};
@@ -360,17 +438,44 @@ int main() {
         if (watcher_pinned.load() != 1) die("could not pin the watcher thread to LP 4");
         struct Kind {
             const char* name;
-            const char* steps;  // w = stream write, k = tiny kernel, s = satisfied wait then write
+            const char* steps;  // w = stream write, k = tiny kernel, s = satisfied wait then write,
+                                // e = event record (not watched)
             bool lp0_busy;
+            bool graph;  // recorded once as a CUDA graph, started by one call per repetition
         };
         const std::string k64(64, 'k');
-        const Kind kinds[] = {{"writes", "wwwwwwww", false},
-                              {"kernels", "kkkkkkkk", false},
-                              {"kernel_write", "kwkwkwkw", false},
-                              {"wait_write", "ssssssss", false},
-                              {"kernels64", k64.c_str(), false},
-                              {"writes", "wwwwwwww", true},
-                              {"kernel_write", "kwkwkwkw", true}};
+        const Kind kinds[] = {{"writes", "wwwwwwww", false, false},
+                              {"kernels", "kkkkkkkk", false, false},
+                              {"kernel_write", "kwkwkwkw", false, false},
+                              {"wait_write", "ssssssss", false, false},
+                              {"kernels64", k64.c_str(), false, false},
+                              {"writes", "wwwwwwww", true, false},
+                              {"kernel_write", "kwkwkwkw", true, false},
+                              {"kernel_event", "kekekekekekekeke", false, false},
+                              {"writes", "wwwwwwww", false, true},
+                              {"kernels", "kkkkkkkk", false, true},
+                              {"kernel_write", "kwkwkwkw", false, true},
+                              {"wait_write", "ssssssss", false, true},
+                              {"kernels64", k64.c_str(), false, true}};
+        CUevent ev_step;
+        CK(cu.EventCreate(&ev_step, 0x2));  // CU_EVENT_DISABLE_TIMING
+        // Queues one train starting at value v0; returns the value after its last write.
+        auto enqueue_steps = [&](const char* steps, uint32_t v0) {
+            uint32_t v = v0;
+            for (const char* p = steps; *p; ++p) {
+                if (*p == 'k') {
+                    void* a[] = {&dcount};
+                    CK(cu.LaunchKernel(f_tiny, 1, 1, 1, 32, 1, 1, 0, st, a, nullptr));
+                } else if (*p == 'e') {
+                    CK(cu.EventRecord(ev_step, st));
+                } else {
+                    if (*p == 's') CK(cu.StreamWaitValue32(st, ddone, v, 0x0));
+                    CK(cu.StreamWriteValue32(st, dflag, v, 0));
+                    ++v;
+                }
+            }
+            return v;
+        };
         int gen = 0;
         for (const Kind& kd : kinds) {
             std::atomic<bool> spin_stop{false};
@@ -385,8 +490,27 @@ int main() {
                 while (spin_pinned.load() < 0) _mm_pause();
                 if (spin_pinned.load() != 1) die("could not pin the spinner thread to LP 0");
             }
+            CUgraphExec gx = nullptr;
+            if (kd.graph) {
+                if (!cu.StreamBeginCapture || cu.StreamBeginCapture(st, 2) != 0) die("w3: graph capture");
+                enqueue_steps(kd.steps, 1);
+                CUgraph gr = nullptr;
+                if (cu.StreamEndCapture(st, &gr) != 0 || !gr) die("w3: graph capture end");
+                if (cu.GraphInstantiateWithFlags(&gx, gr, 0) != 0) die("w3: graph instantiate");
+                cu.GraphDestroy(gr);
+                // one launch outside the measurement: the first launch also uploads the graph
+                g_box[0] = 0;
+                if (std::strchr(kd.steps, 's')) g_box[16] = 0x40000000u;
+                std::atomic_thread_fence(std::memory_order_seq_cst);
+                CK(cu.GraphLaunch(gx, st));
+                flush("w3 graph warm-up");
+                drain("w3 graph warm-up");
+            }
             warm(300);
-            const int n = (int)std::strlen(kd.steps);
+            std::string vis;  // the watched steps
+            for (const char* p = kd.steps; *p; ++p)
+                if (*p != 'e') vis += *p;
+            const int n = (int)vis.size();
             std::vector<std::vector<double>> from_enq(n), from_flush(n);
             std::vector<double> enq;
             double c[3];
@@ -395,14 +519,16 @@ int main() {
             double s0 = now_us();
             while (now_us() - s0 < 300000) {
                 *g_count = 0.0f;
-                uint32_t v = seq;
+                const uint32_t base = kd.graph ? 1 : seq;
+                if (kd.graph) g_box[0] = 0;  // the graph writes the same values every time
+                uint32_t v = base;
                 wt.n = n;
                 {
-                    uint32_t vv = seq;
+                    uint32_t vv = base;
                     int kc = 0;
                     for (int i = 0; i < n; ++i) {
                         wt.at[i] = -1;
-                        if (kd.steps[i] == 'k') {
+                        if (vis[i] == 'k') {
                             wt.want_count[i] = ++kc;
                             wt.want_flag[i] = 0;
                         } else {
@@ -411,21 +537,14 @@ int main() {
                         }
                     }
                 }
-                if (std::strchr(kd.steps, 's')) g_box[16] = seq + 2 * n;  // every wait is already met
+                if (std::strchr(kd.steps, 's')) g_box[16] = kd.graph ? 0x40000000u : seq + 2 * n;  // every wait is already met
                 std::atomic_thread_fence(std::memory_order_seq_cst);
                 wt.gen.store(++gen, std::memory_order_release);  // the watcher starts watching now
                 double te = now_us();
-                for (int i = 0; i < n; ++i) {
-                    char k = kd.steps[i];
-                    if (k == 'k') {
-                        void* a[] = {&dcount};
-                        CK(cu.LaunchKernel(f_tiny, 1, 1, 1, 32, 1, 1, 0, st, a, nullptr));
-                    } else {
-                        if (k == 's') CK(cu.StreamWaitValue32(st, ddone, v, 0x0));
-                        CK(cu.StreamWriteValue32(st, dflag, v, 0));
-                        ++v;
-                    }
-                }
+                if (kd.graph)
+                    CK(cu.GraphLaunch(gx, st));
+                else
+                    v = enqueue_steps(kd.steps, seq);
                 double tf = now_us();
                 flush("w3 flush");
                 double w0 = now_us();
@@ -439,13 +558,14 @@ int main() {
                     from_flush[i].push_back(wt.at[i] - tf);
                 }
                 enq.push_back(tf - te);
-                seq = v;
-                ops += n;
+                if (!kd.graph) seq = v;
+                ops += n;  // per watched step: event records are not counted; a graph launch counts its steps
             }
             double el = (now_us() - s0) / 1e6;
             pc.stop(c);
             spin_stop = true;
             if (spinner.joinable()) spinner.join();
+            if (gx && cu.GraphExecDestroy) cu.GraphExecDestroy(gx);
             std::string a, b, g;
             for (int i = 0; i < n; ++i) {
                 a += (i ? "," : "") + num(stats(from_enq[i]).median, 2);
@@ -456,15 +576,16 @@ int main() {
                 g += (i ? "," : "") + (i ? num(stats(gap).median, 2) : std::string("null"));
             }
             Stats se = stats(enq);
-            std::printf("{\"test\":\"w3_train\",\"kind\":\"%s\",\"steps\":%d,\"lp0_busy\":%s,\"reps\":%zu,"
-                        "\"enqueue_median_us\":%.2f,\"visible_from_first_enqueue_us\":[%s],"
+            std::printf("{\"test\":\"w3_train\",\"kind\":\"%s\",\"steps\":%d,\"lp0_busy\":%s,\"graph\":%s,\"reps\":%zu,"
+                        "\"enqueue_median_us\":%.2f,\"per_op\":\"per watched step\",\"visible_from_first_enqueue_us\":[%s],"
                         "\"visible_from_flush_call_us\":[%s],\"gap_median_us\":[%s],%s}\n",
-                        kd.name, n, kd.lp0_busy ? "true" : "false", enq.size(), se.median, a.c_str(), b.c_str(),
+                        kd.name, n, kd.lp0_busy ? "true" : "false", kd.graph ? "true" : "false", enq.size(), se.median, a.c_str(), b.c_str(),
                         g.c_str(), lp0_json(c, (double)ops, el).c_str());
             std::fflush(stdout);
         }
         wt.quit = true;
         watcher.join();
+        g_box[16] = 0;  // the satisfied-wait value must not carry into a later part
         gpu_state("w3_end");
     }
 
