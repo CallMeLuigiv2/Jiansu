@@ -1,4 +1,4 @@
-// GPU kernels for E15a, compiled to PTX (tools/make_ptx.sh) and loaded by the
+// GPU kernels for the Jiansu probes (E15a, E15c), compiled to PTX (tools/make_ptx.sh) and loaded by the
 // driver at run time, so the probe needs only the NVIDIA driver on a user's PC.
 
 // Reads n 16-byte vectors once. The XOR result is written only if it equals a
@@ -29,3 +29,11 @@ extern "C" __global__ void tiny_kernel(float* p) {
 }
 
 extern "C" __global__ void empty_kernel() {}
+
+// Copies n 16-byte vectors. E15c uses it to move the hidden state to and from pinned
+// host memory without the copy engines (src or dst is a mapped host pointer).
+extern "C" __global__ void copy_kernel(const int4* __restrict__ src, int4* __restrict__ dst,
+                                       unsigned n) {
+    unsigned i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) dst[i] = src[i];
+}

@@ -131,6 +131,11 @@ about 4% too high. Both are listed for the next version below.
 
 - **A full hand-off costs about 100 to 120 us**, almost all of it in the Windows
   driver, not in moving bytes (the copies themselves take about 6 us on the GPU).
+  **Corrected by E15c (below):** most of the cost is not the CPU's wait. Two
+  8 KiB copies on the copy engines, queued between kernels in one stream, cost
+  the GPU itself about 115 to 185 us per layer; done by a small kernel through
+  pinned host memory, about 6 to 8 us. The driver's wait is the remaining 28 to
+  35 us or so.
 - Letting the waiting thread sleep costs more: about 30 us per wait for a single
   kernel, 37 to 55 us for the full hand-off.
 - Launching kernels back to back costs only about 2 us each: the expensive part
@@ -255,6 +260,9 @@ documentation said these could not be enabled outside Linux. Do they work here?
 For comparison: E15a's full hand-off took 100 to 120 us, but it also moved 8 KiB
 each way and ran a kernel (about 6 us of GPU work). The round trip here is the
 **signalling** only; it replaces the driver wait, which is most of the 100 us.
+**Corrected by the main E15c run (below):** most of the 100 us (about 85 us)
+was moving the 8 KiB through the copy engines; the driver wait is about 28 to
+35 us of it. The slow mode matches a thread on logical processor 0.
 
 **Two things learned on the way:**
 
@@ -272,8 +280,262 @@ before it looks (before, it could pass even if the wait did nothing); waits use
 "at least" instead of "equal", so the release write really releases them; every
 synchronize has a deadline; the first trip of each batch is no longer counted.
 
-**Not measured yet (the rest of E15c):** the round trip while the GPU runs
+**Not measured yet (the rest of E15c; done below, except HAGS):** the round trip while the GPU runs
 kernels and the CPU threads are busy; the hidden state moving through the
 mailbox; the 23 us mode (which core the waiting thread runs on is the first
 suspect); the same hand-off done with `cudaLaunchHostFunc` in a CUDA graph (how
 KTransformers does it); hardware-accelerated GPU scheduling on.
+
+## E15c: what a CPU-GPU hand-off really costs, and how to make it cheap
+
+**Date:** 2026-12-11. **Code:** `bench/e15c.cpp` (probe `e15c-4`), summary by
+`tools/e15c_summary.py`. **Raw results:** `results/E15c/run-1.jsonl` to
+`run-3.jsonl`, every cell in `results/E15c/summary.md`. No model is loaded; about a
+minute per run.
+**Review:** `docs/reviews/E15c-code-review.md` (a second model read `e15c-3`
+before the runs; what it changed is listed below). **Check:**
+`docs/reviews/E15c-results-check.md` (a second model checked this entry against
+the raw files; no wrong numbers, nine overclaims, all corrected here). Two smoke runs of earlier
+versions (`smoke-e15c-1.jsonl`, `smoke-e15c-2.jsonl`) are kept because the review
+cites them; their code was replaced and is not kept.
+
+### Question
+
+A hybrid MoE engine hands the hidden state (here 8 KiB) from the GPU to the CPU
+and back at every layer whose experts are in RAM: 21 layers per token today.
+E15a measured that hand-off at 100 to 120 us. Where does that time go, and which
+way of doing it is cheapest on this PC?
+
+### What was compared
+
+One simulated token = 21 layers, each: GPU work, hidden state down, CPU work,
+hidden state up. Strictly in turns: GPU and CPU never overlap here, unlike a real
+engine.
+
+- **Mechanism** (how each side learns the other is done):
+  - `driver_sync`: the CPU waits on the driver every layer (what E15a measured).
+  - `host_func`: the whole token is queued at once and the GPU stream calls a CPU
+    function at each hand-off (`cuLaunchHostFunc`; how KTransformers does it).
+  - `mailbox`: the whole token is queued at once; the GPU writes a flag in pinned
+    host memory and then waits on a flag the CPU writes (stream memory operations).
+  - `host_func_graph`, `mailbox_graph`: the same two, captured once as a CUDA
+    graph and replayed.
+- **Transport** (how the 8 KiB moves): `copy_engine` (`cuMemcpyAsync`) or
+  `zero_copy` (a small kernel reads or writes pinned host memory directly).
+- **Setting**: `signal_only` (a one-thread kernel, no CPU work) or `layer_like`
+  (the GPU reads 64 MiB, about 146 us; 10 CPU threads read 12 MiB, about 255 us).
+- **Placement**: `all_cores`, or `no_core0` (core 0 taken away from the whole
+  process, the driver's threads included). Same 10 worker threads in both; the
+  main thread is on logical processor 2.
+
+Every hop checks all 8 KiB, and the final state is read back and checked: **all
+120 cells passed** (277,200 hops in all).
+
+### Conditions
+
+- Same PC as E15a: Windows build 26300, driver 610.88, RTX 4070, HAGS off,
+  power plan Balanced, CUDA context in its default ("auto") wait mode.
+- Run 1 was quiet (background CPU 2 to 4%). Runs 2 and 3 overlapped with use of
+  the PC (4 to 16%). In 12 of their `layer_like` cells the GPU clock had fallen
+  (to 555 to 1,890 MHz) by the end; in 6 of those the GPU baseline roughly doubled
+  (1.75 to 2.2 times), in the other 6 it stayed within 2%.
+- **"Clean" cells**: GPU baseline before and after within 10%, and the GPU clock
+  still above 2,700 MHz at the end. 104 of 120 cells. This rule was chosen after
+  seeing the data (when the clock drops showed up). Every cell, clean or not, is
+  in `summary.md`. 12 of the 16 excluded cells had a low clock; the other 4 are
+  `signal_only` cells whose 2 us GPU baseline moved 12 to 25% at full clock (one
+  of them in run 1).
+- The order of the tests changed between runs: the mechanisms shifted and the
+  processors were swept in a different order every run; the placement order was
+  swapped in run 2 only.
+
+### Result 1: logical processor 0 is slow at talking to the GPU, and only LP 0
+
+Mailbox round trip (CPU writes a flag, the waiting GPU writes back, the CPU sees
+it), median per run, three runs:
+
+| Thread on | GPU from idle | GPU warm |
+|---|---|---|
+| LP 0 | 17.9 to 18.3 us | **22.6 to 23.4 us** |
+| LP 1 (the other half of core 0) | 5.9 us | 4.0 to 4.1 us |
+| LPs 2 to 23 | 5.8 to 6.0 us | 4.0 to 4.1 us |
+| Not pinned | 5.8 to 18.0 us | 4.0 us |
+| Not pinned, core 0 taken from the process | | 4.0 us |
+
+- The same in all three runs, every repeat, whatever the order.
+- **A CPU-only round trip (two threads, no GPU) on LP 0 is normal**: 0.09 to
+  0.10 us, like LPs 1 to 11 (0.07 to 0.10 us; LPs 12 to 23 are on the other
+  chiplet, 0.28 to 0.30 us). This control tests one thing (a spinning ping-pong
+  with a thread on LP 4), so it does not rule out every other kind of slowness on
+  LP 0; it does show that LP 0 talks to another core at normal speed.
+- LP 0 is slower once the GPU is warm (22.6 to 23.4 us) than from idle (17.9 to
+  18.3 us); every other LP is faster warm. Not understood.
+- This probably explains the slow mode of the first piece: an unpinned thread
+  sometimes runs on LP 0. The probe does not record where the unpinned thread
+  ran, but run 1's unpinned round trip from idle (17.9 us) matches LP 0's.
+- **Cause unknown.** One untested guess: Windows handles the GPU's interrupts on
+  LP 0. Nothing here shows that this round trip raises interrupts at all.
+
+### Result 2: most of the hand-off cost was the copy engines
+
+GPU time per layer, 21 layers queued back to back with nobody waiting (GPU
+events), clean cells:
+
+| | `signal_only` | `layer_like` |
+|---|---|---|
+| GPU work alone | 1.9 to 2.2 us | 145.8 to 158.8 us |
+| work + 8 KiB down + 8 KiB up, copy engines | 116.6 to 187.9 us | 267.9 to 327.1 us |
+| work + the same, by a small kernel (`zero_copy`) | 8.4 to 10.1 us | 152.0 to 172.6 us |
+
+- The two 8 KiB copies, in a stream with kernels, cost the GPU **about 115 to
+  185 us per layer on the copy engines**, and by kernel about 6 to 8 us in
+  `signal_only` (5.8 to 26.7 us in `layer_like`, per cell). On their own (E15a)
+  such copies take about 3 us each. Why they cost so much more here is not
+  known: the probe has no test that separates the bytes, the copy engines, and
+  the switching between kernels and copies.
+- **So most of E15a's hand-off was the copy engines, but not all.** In
+  `signal_only`, the driver-wait hand-off costs 122 us per layer above the work
+  with copy engines and 35 us with zero copy: about 85 us was transport. The
+  remaining 28 to 35 us is the driver's wait and signalling, which the mailbox
+  in a graph cuts to 3 to 11 us.
+- The chain is not a floor for the copy engines: `driver_sync` with copy engines
+  is often faster than the chain alone (its "above the chain" values run from
+  -42 to +33 us). Queued back to back, the copies seem to cost more than when the
+  CPU waits between them. Not understood.
+
+### Result 3: the mechanisms (clean cells, median of the cells' medians)
+
+Time per simulated token of 21 layers, and per layer above the GPU and CPU work:
+
+| Setting | Transport | Mechanism | Token | Above work, per layer | Above the chain, per layer |
+|---|---|---|---|---|---|
+| `signal_only` | copy engine | `driver_sync` | 2,593 us | 122 us | -17 us |
+| | | `host_func` | 3,052 us | 143 us | 8 us |
+| | | `mailbox_graph` | 3,627 us | 171 us | 35 us |
+| | zero copy | `driver_sync` | 773 us | 35 us | 28 us |
+| | | `host_func` | 1,221 us | 56 us | 49 us |
+| | | `host_func_graph` | 1,174 us | 54 us | 47 us |
+| | | `mailbox` | 436 us | 19 us | 11 us |
+| | | **`mailbox_graph`** | **265 us** | **10.6 us** | **3.4 us** |
+| `layer_like` | copy engine | `driver_sync` (today's way) | **11,388 us** | 138 us | -18 us |
+| | | `host_func` | 11,903 us | 164 us | 23 us |
+| | | `mailbox_graph` | 11,936 us | 174 us | 47 us |
+| | zero copy | `driver_sync` | 9,588 us | 42 us | 36 us |
+| | | `host_func` | 10,235 us | 82 us | 76 us |
+| | | `host_func_graph` | 10,083 us | 68 us | 62 us |
+| | | `mailbox` | 8,913 us | 30 us | 24 us |
+| | | **`mailbox_graph`** | **8,931 us** | **22 us** | **16 us** |
+
+(Ranges for every row, and the rows left out here, are in `summary.md`.)
+
+- **With the copy engines, nothing helps**: the mailbox is even slower than the
+  driver wait. Queuing (or launching as a graph) a token of copies and stream
+  waits costs the CPU 0.7 to 1.4 ms before the GPU starts (`enqueue` in
+  `summary.md`), which is about the size of the gap in `signal_only`; in
+  `layer_like` the gap (548 us for `mailbox_graph`) is smaller than its enqueue
+  time (793 us), so the enqueue is not the whole story there.
+- **With zero copy, the mailbox in a graph is the cheapest**: in `signal_only`
+  it adds 3.4 us per layer above the GPU chain, close to the 4 us round trip
+  measured alone. That is near the floor of the signal itself.
+- **In `layer_like`, today's way against zero-copy `mailbox_graph`, matched by
+  run and placement: 11,388 to 8,999 us, 10,647 to 8,910 us, 10,874 to 8,880 us,
+  that is 16 to 21% less per simulated token.** Most of that is the transport:
+  zero-copy `driver_sync` is 9.0 to 9.4 ms in the same three cells. The mailbox
+  saves a further 0.05 to 0.53 ms there (up to 0.78 ms across all clean matched
+  cells). The low end is below what these medians can separate (see Limits).
+- **`host_func` (KTransformers' way) was slower than `driver_sync` in every
+  clean zero-copy comparison here** (11 matched pairs), by 0.34 to 1.2 ms per
+  token. Why is not tested. One difference is recorded: its CPU function ran on a
+  driver thread that moved over 7 to 15 logical processors within one cell, LP 0
+  and LP 1 included where the process allowed them. This says nothing about
+  Linux, where KTransformers runs.
+- Queuing a whole token costs the CPU 118 to 287 us (zero-copy mailbox, clean
+  cells) and 47 to 118 us when a graph is replayed (`enqueue`). The graph makes
+  the token faster in `signal_only` (436 to 265 us) but not in `layer_like`
+  (8,913 against 8,931 us), where the GPU and CPU work hide the queuing.
+- `all_cores` against `no_core0`: the medians are within the spread between
+  runs once the waiting thread is off LP 0. The slow tokens (Result 4) were more
+  frequent in run 1's `all_cores` cells; see there.
+
+### Result 4: slow tokens, not explained
+
+Selection chosen after seeing the data: the quietest cells (run 1, and run 3's
+`no_core0` half).
+
+- **Frequent slow tokens** (p90 at least 1.37 times the median, so more than 10%
+  of tokens slow) appeared only in **zero-copy `layer_like` cells that queue the
+  whole token at once**: 6 of 12 such cells (medians 8.9 to 10.2 ms, worst tokens
+  30 to 44 ms). None in zero-copy `driver_sync` (0 of 3) or in any copy-engine
+  cell (0 of 15). 4 of the 6 are run 1's `all_cores` cells, run back to back, so
+  a placement effect or a passing disturbance cannot be told apart.
+- **Single slow tokens** happened elsewhere too: worst tokens of 34 to 87 ms in
+  two copy-engine `host_func` cells and 38 ms in a copy-engine `driver_sync`
+  cell; 49 and 63 ms in two zero-copy `mailbox` cells whose p90 was normal.
+- In the busier runs every kind of cell had some.
+
+The probe keeps only percentiles, not each token, so it cannot say how often
+this happens or why. If the frequent kind holds for the mailbox, it can cost
+more than the mailbox saves (0.05 to 0.53 ms per token at the median).
+
+### What it means for the engine (Alexandria P01, component C1)
+
+1. **Move the per-layer hidden state with kernels through pinned host memory,
+   not with copy engines.** The robust win: 1.2 to 2.4 ms per simulated token
+    (zero-copy against copy-engine `driver_sync`, in every run and placement).
+   Better still, the last GPU kernel of a layer can write its output straight
+   into pinned memory, and the next one read from it.
+2. **Keep the thread that waits for the GPU off logical processor 0.** Simplest:
+   pin it, or take core 0 away from the engine's process.
+3. **The mailbox in a CUDA graph is the cheapest signal measured** (about 11 us
+   per layer above the GPU work when there is no other work, 22 us with the
+   simulated work; zero-copy `driver_sync` is 35 and 42 us), but it waits on the
+   slow-token question (Result 4).
+   Zero-copy `driver_sync` is the safe choice until then.
+4. **Hand-off estimate per token, updated**: E15a estimated 1 to 2.5 ms. Today's
+   way measured 2.3 to 3.6 ms in this simulation (`layer_like`, copy engine,
+   above the work). With zero copy and the mailbox: about 0.45 to 0.65 ms.
+
+### Limits
+
+- A simulation: no model, made-up GPU and CPU work, GPU and CPU strictly in
+  turns. A real engine overlaps them, which changes how much a hand-off costs.
+- One PC, one driver, Windows only. Stream memory operations are not documented
+  for Windows: "worked on driver 610.88, build 26300", not "supported".
+- 100 timed tokens per cell, one cell per run: medians support differences of
+  tens of us per layer, not of a few us (for example `host_func` against
+  `host_func_graph`). Nothing here supports a claim about rare slow tokens.
+- The "above work" and "above the chain" columns are derived; they also absorb
+  any change of GPU clock during the cell (`sm_mhz_after` records the clock at
+  the end).
+- The clean-cell rule was chosen after the runs.
+
+### What the review changed (`e15c-3` to `e15c-4`)
+
+- **Safety:** any timeout or CUDA error now ends the probe after releasing every
+  GPU wait (before, a timeout went on to the next test and could hang the GPU);
+  exit and Ctrl-C release the waits too; every wait outside the driver-wait
+  mechanism itself has a deadline.
+- **The overhead column** was split in two (above the work, above the chain), and
+  the baselines are now taken just before each cell, with the GPU warmed, and
+  again after it (before: once per setting, at whatever clock the GPU was in;
+  one smoke run showed 147 against 300 us for the same kernels).
+- **The data check** covers all 8 KiB of every hop and the final state (before:
+  4 bytes).
+- **Fairness:** the same 10 workers in both placements (before: 11 against 10,
+  one on LP 0); where the `host_func` callbacks run is recorded; the time to
+  queue a token is reported on its own; the test order rotates between runs.
+- **Controls added:** the CPU-only round trip per processor, and the unpinned
+  round trip with core 0 taken from the process.
+- Not done: recording CPU time used per mechanism (the waiting thread spins in
+  `mailbox`; the driver's wait mode is "auto"), and the review's suggested
+  500-token runs for tails.
+
+### Next
+
+- **E15c-tails:** keep every token's time; 500 or more tokens per cell; HAGS off
+  and on (on needs a restart, the owner's call). Settles Result 4.
+- **LP 0:** read where Windows sends the GPU's interrupts (read only), and run
+  the round trip with the GPU's interrupts moved, if that is possible without a
+  driver change.
+- **C1 in the engine:** the layer's last kernel writes to pinned memory itself,
+  with no separate copy kernel.

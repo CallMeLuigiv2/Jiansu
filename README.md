@@ -13,14 +13,16 @@ The probe. It runs first on any PC, before anything else:
 
 A benchmark app shows the same numbers and lets people share them.
 
-**State (2026-12-11):** step 2 works, as experiment E15a (`bench/`): RAM,
-GPU memory, PCIe copies, RAM shared between CPU and copies, and CPU-GPU
-hand-off cost, measured on the first PC. Results: `docs/LAB-NOTEBOOK.md`.
+**State (2026-12-11):** step 2 works, as two experiments (`bench/`), measured
+on the first PC. E15a: RAM, GPU memory, PCIe copies, RAM shared between CPU
+and copies, and CPU-GPU hand-off cost. E15c: what that hand-off is made of,
+and five ways to do it. Results: `docs/LAB-NOTEBOOK.md`.
 
 | Here | What |
 |---|---|
 | `docs/research/` | How existing tools probe and tune (R10), with its check |
-| `bench/` | The E15a probe: source, build, how to run it |
+| `bench/` | The probes (E15a, E15c): source, build, how to run them |
+| `tools/` | Rebuilding the GPU kernels; summarising E15c's runs |
 | `results/` | Raw output of every run, one JSON object per line |
 | `docs/LAB-NOTEBOOK.md` | Experiments run with this repository's code |
 | `docs/reviews/` | Reviews of the code by a second model |
