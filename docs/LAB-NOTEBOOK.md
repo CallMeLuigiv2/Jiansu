@@ -678,7 +678,9 @@ in two ways: no worker on its core, and the main thread on it. This is also why
 E15c's `host_func` varied so much between runs. The exact rule Windows uses to place the thread is not documented (the
 ideal processor "does not guarantee that the ideal processor will be chosen
 but provides a useful hint to the scheduler", Microsoft Learn). Seen here: ideal 14 lands on 14, 15 on 14, 11 on 8,
-22 on 20.
+22 on 20. (E15c-trace, Result 6, for ideal 11 and 14: almost always an idle LP
+if there is one; if not, the callback, boosted to priority 9, preempts a
+lower-priority thread, though not always on its ideal LP.)
 
 A third intervention, confining the callback thread to LPs none of our threads
 use, gave 0 / 0 / 4 / 6 / 22 slow (quiet, 8 light, 24 light, 6 heavy,
@@ -703,7 +705,8 @@ thread at all: Windows raises a thread's priority for a short time when its
 wait ends (Microsoft's "Priority Boosts" page: "When the wait conditions for a
 blocked thread are satisfied, the scheduler boosts the priority of the
 thread"; the page gives no size). That fits both tables, but the boost itself
-was not measured.
+was not measured. (E15c-trace, Result 6: the callback's wake-ups carry an
+"Unwait" boost of +1, and it runs at 9.)
 
 **NVML is not a cause.** Reading the GPU clock after every token, every 25th, or
 never, under 12 heavy threads: `host_func` 146 and 181 slow, 160 and 137, 181
@@ -751,7 +754,8 @@ clock fell during the run (2,490 to 615 MHz); LP 0 at 615 MHz took 26.6 us.
   tick, so this is rough). Our process's other threads (the CUDA driver's) stay
   at 10 or fewer context switches per second. A System thread that runs per
   piece of work fits Windows' GPU scheduler, which runs on the CPU when HAGS is
-  off. Its module cannot be named without the admin trace.
+  off. Its module cannot be named without the admin trace. (E15c-trace, Result 2:
+  it starts in dxgmms2.sys, which holds Windows' GPU scheduler.)
 - **Not explained: the second interrupt stream** (seen since Part A).
   Per-operation work also puts interrupts on one other LP, with no DPCs there,
   and that LP changes between runs (LP 1, LP 2, LP 10). One reading: these are
@@ -760,7 +764,9 @@ clock fell during the run (2,490 to 615 MHz); LP 0 at 615 MHz took 26.6 us.
   LP comes to 0.83 to 1.04 times two interrupts per hand-over. It does not fit
   the others: a kernel per hand-over, alternating copies in one run, or the
   batched kinds, where LP 0 stays at 40,000 to 58,000/s whatever the rate. The
-  probe never records where the thread runs. Test: the admin trace.
+  probe never records where the thread runs. Test: the admin trace. (E15c-trace,
+  Result 4: the counts fit the interrupts that wake idle LPs, per LP; this tally
+  used one LP, and the thread spreads over two or more.)
 
 **Not explained yet: why LP 0 was faster from idle.** `final-h-idle`, 200 ms
 slices: from idle, LP 0 took 17.9 us while the GPU's clock was near 2,400 MHz,
@@ -768,7 +774,9 @@ then 23.4 to 23.7 us at about 600 to 900 MHz (power state P5). Warm, at
 2,800 MHz, it took 22.5 us. Every other LP was faster warm. So LP 0's round trip
 is not set by the GPU clock alone: it is fastest in a short window just after
 idle. Test: the admin trace, which gives each interrupt handler's and DPC's
-duration, in those slices.
+duration, in those slices. (E15c-trace, Result 1: the handler grows from 13
+to 17 us 0.2 to 0.4 s before NVML reports P5; why, and the warm case, are still
+open.)
 
 ### Result 3: the copy engines. What it is: the changes of GPU engine, each one a separate piece of work for a Windows thread on the CPU
 
@@ -799,7 +807,8 @@ medians):
   by itself; it waits for that CPU thread, and a wake-up plus a hand-over fits
   the 30 to 40 us seen on the GPU. Shown: the thread runs once per change.
   Not shown: that the GPU's wait is that thread's time (the admin trace would
-  line the two up).
+  line the two up). (E15c-trace, Result 3: one change is a 35 us loop through the
+  CPU, the same size.)
 - **The CPU side** (`enqueue_cost`, final-j): queuing one operation costs
   0.5 us (stream write), 0.9 us (an 8 KiB copy) or 1.3 to 1.4 us (a kernel).
   Queuing a whole layer:
@@ -928,11 +937,11 @@ Per-layer phase medians, quiet PC, 500 tokens (`final-b-quiet`, base):
 
 | Open | Test |
 |---|---|
-| Why LP 0's round trip is 17.9 us just after idle and 22.5 to 23.7 us later | Admin trace: interrupt and DPC durations per slice (`tools/admin_trace.ps1`, owner's call) |
-| The exact rule that places the callback thread (15 to 14, 11 to 8, 22 to 20) | Admin trace: context switches and ready-thread events |
-| The second interrupt stream on one other LP (fits "wake-up interrupts" for one kind of work only) | Admin trace |
-| Whether the GPU's 30 to 42 us per engine change is the System thread's time | Admin trace: the thread's runs against the GPU's timestamps |
-| The name of the System thread that runs per hand-over | Admin trace with stacks |
+| Why LP 0's round trip is 17.9 us just after idle and 22.5 to 23.7 us later | **Partly answered in E15c-trace** (Result 1): from idle, the GPU interrupt's handler grows from 13 to 17 us, 0.2 to 0.4 s before NVML reports P5. Why it grows, and the warm case (handler 12 us, 10.3 us unexplained), stay open there |
+| The exact rule that places the callback thread (15 to 14, 11 to 8, 22 to 20) | **Partly answered in E15c-trace** (Result 6; ideal 11 and 14 traced, 15 and 22 not): almost always an idle LP if there is one; if not, the callback (boosted to priority 9) preempts a lower-priority thread, on 14 when 14 is the ideal, but with ideal 11 on LP 8 or 9 even when LP 11's thread was lower. Which LP it picks stays open |
+| The second interrupt stream on one other LP (fits "wake-up interrupts" for one kind of work only) | **Answered by a fit of counts in E15c-trace** (Result 4): per LP, the counts fit the interrupts that wake idle LPs (in the busy kinds other than round trips mostly to run the GPU scheduler's thread); the wake-up interrupt itself is not seen |
+| Whether the GPU's 30 to 42 us per engine change is the System thread's time | **Fits in size, in E15c-trace** (Result 3): a 35 us loop through the CPU per change (handler 15 us; handler end to the thread woken in the DPC, 3; wake-up 4; the thread's run 9; about 4 left for the copy and the interrupt's delivery). E15c-diag's 42.3 and 42.7 us are 7 us more; measured in different runs |
+| The name of the System thread that runs per hand-over | **Answered in E15c-trace** (Result 2): it starts in dxgmms2.sys, which holds Windows' GPU scheduler (the routine is not named) |
 | Whether HAGS on lets a second stream run beside the first, and changes the engine-switch cost | E15c-hags: the same probes with HAGS on (restart, owner's call) |
 | Copy-engine copies in a second stream beside a kernel | E15d |
 | Why the GPU from idle stayed in P8 for 5 s in one probe and was in P5 within 200 ms in another; P5's memory clock against its link speed | A probe that sets the power state's cause apart (warm-up kind and length) |
@@ -1032,3 +1041,603 @@ Four fresh checks (Claude Sonnet), each on the code as it then stood:
   "not explained"; CPU per wake widened to 6 to 21 us; the stream result is
   stated as an observation; the ideal-LP test's limits are given
   (`docs/reviews/E15c-diag-fix-check-3.md`).
+
+## E15c-trace: what a kernel trace shows (HAGS off)
+
+### Question
+
+E15c-diag left five rows that only a kernel trace could settle: why LP 0 is
+faster just after idle; the rule that places the CUDA driver's callback thread;
+the second interrupt stream on one other LP; whether the GPU's 30 to 42 us per
+engine change is the System thread's time; and that thread's name.
+
+### Words used here
+
+- **LP**: logical processor. This CPU has 24, two per core; the two LPs of one
+  core (0 and 1, 14 and 15, ...) are **SMT siblings**. The trace calls them CPUs:
+  CPU 0 is LP 0.
+- **Interrupt handler**: code a CPU runs at once when a device (here the GPU)
+  signals it, ahead of everything else on that CPU. **DPC** (deferred procedure
+  call): follow-up work the handler queues; it runs on the same CPU right after,
+  still ahead of every thread. **Vector 129** is the number the GPU's
+  interrupts used.
+- **Priority**: Windows runs the highest-priority ready thread first (0 to 31;
+  ordinary threads run at 8). A thread **preempts** another when it takes that
+  thread's LP because its priority is higher. A thread is **readied** (woken)
+  when its wait ends. The **wait boost**: Windows raises a thread's priority for
+  a short time when its wait ends. The **ideal LP**: the LP Windows prefers for a
+  thread, a hint and not a rule. The trace marks a wake-up whose wait ended with
+  the reason **"Unwait"** and the size of the boost it got.
+- **Inter-processor interrupt**: an interrupt one LP sends another, for example
+  to make an idle LP run a thread.
+- **P2, P3, P5, P8**: the GPU's power states (P2 is its working state here; the
+  higher numbers are lower clocks). **NVML** is NVIDIA's monitoring library; the
+  probes ask it for the state every 200 ms.
+- **p10 / p90**: the 10th and 90th percentiles.
+
+### How
+
+- The owner ran `tools/admin_trace.ps1` from an elevated PowerShell on
+  2026-12-11, 21:38 to 21:40, with hardware GPU scheduling (HAGS) still off. It
+  is an xperf kernel trace: process and thread events, image loads, interrupts,
+  DPCs, context switches, ready-thread events, inter-processor interrupts and
+  idle states. No stacks. 98.4 s, no events lost.
+- Four probes ran inside it: `lp0_poll --idle-trace`; `who_wakes`; `e15c_diag`
+  base (`host_func` and the mailbox in a CUDA graph, 12 heavy background threads,
+  200 tokens); and `e15c_diag` with the callback thread's ideal LP set to 14
+  (`host_func`, 24 light background threads, 200 tokens).
+- The trace names every process on the PC, so it stays outside the repository.
+  The scripts that read it are in `tools/admin_trace/`; their output, the four
+  probes' own output and the time windows used are in `results/E15c-trace/`
+  (`NOTES.md`). The scripts print only Windows' own process names, our probes'
+  names, and "other".
+- Two facts about xperf's text dump were tested before any number was taken
+  from it (`fmt_tests.py`, `out-fmt-tests.txt`, on the `host_func` ideal-14
+  run's window):
+  1. **Interrupt and DPC timestamps mark the end of the handler.** A DPC cannot
+     start while an interrupt handler runs on its CPU. Read as start times,
+     58,486 of 99,732 DPCs would start inside a handler on their CPU (57,797 by
+     more than 1 us); read as end times, none start more than 1 us before the
+     handler's end (1,385 start 1 us before it, which with timestamps in whole
+     microseconds is a DPC starting as the handler ends).
+  2. **A context switch's `IdealProc` is the ideal LP of the thread switched
+     out**, not the one switched in. As the thread switched out, each thread keeps
+     one value: the worker pinned to LP 14 shows 14 in 1,826 of its 1,828
+     switches out, the callback thread 14 in 5,441 of 5,443 (the other values
+     come from before each was moved), and 161 of the 178 threads with at least
+     100 switches show a single value. As the thread switched in, none of the
+     threads does.
+
+### Result 1: LP 0. Each round trip brings one GPU interrupt, and its handler is most of the trip from idle
+
+`lp0_poll`, round trips through the GPU queue, from the trace (medians;
+`out-lp0-trip.txt`). With the probe on LP 0, each trip is one interrupt. The
+times between interrupts are skewed: from the rates, the mean is longer (20.4,
+26.8 and 25.8 us for the three rows), and the probe's own trips per second
+agree with the rates.
+
+| Phase (from the phase's start) | GPU interrupts on CPU 0 per s | one trip (time between interrupts) | handler | DPCs per trip (their time) | the rest |
+|---|---|---|---|---|---|
+| from idle, 0 to 0.8 s | 49,082 | 17 us | 13 us | 1.03 (0.5 us) | 3.5 us |
+| from idle, 1.0 to 2.9 s | 37,286 | 22 us | 17 us | 1.03 (0.7 us) | 4.3 us |
+| warm | 38,800 | 23 us | 12 us | 1.03 (0.7 us) | 10.3 us |
+
+With the probe on LP 2 it makes about 170,000 trips per second, so the
+interrupts are not one per trip:
+
+| Phase (from the phase's start) | GPU interrupts on CPU 0 per s | time between interrupts | handler | DPCs per interrupt |
+|---|---|---|---|---|
+| from idle, 0 to 1.8 s | 45,818 | 16 us | 15 us | 0.15 |
+| from idle, 1.95 to 2.85 s | 42,933 | 19 us | 19 us | 0.13 |
+| warm | 47,985 | 16 us | 15 us | 0.14 |
+
+- With the probe on LP 0, each trip brings one GPU interrupt to CPU 0 (vector
+  129, handled by dxgkrnl.sys; the trace's interrupt rate and the probe's trip
+  rate agree within about 1 %), and the probe waits through the whole handler.
+  **The handler is two thirds to three quarters of the trip from idle (13 of 17
+  us by median, of 20.4 by mean) and about half when warm (12 of 23 us).**
+- **The change about a second after idle is the handler getting longer**, 13 to
+  17 us. The number of interrupts per trip does not change. The change came
+  about 0.9 s into the phase in this trace (1.0 s by the probe's own 200 ms
+  readings), and at 1.4 s (`h-3`) and 1.6 s (`final-h-idle`) in two untraced
+  runs. Each time it came 0.2 to 0.4 s (one or two of the probe's readings)
+  before NVML first reported P5; at the change itself NVML still reported P2. With the probe on LP 2 (one run), the
+  handler went from 15 to 19 us in the same reading where that probe's own
+  round trip went from 4.1 to 5.6 us; NVML reported P3 from 0.4 s before it and
+  P5 0.2 s after it. Read, not shown: the GPU's move to a lower power state
+  starts before NVML reports it, and the handler, which reads the GPU's
+  registers across PCIe, is slower there.
+- The trace's DPC routines on CPU 0 look the same before and after the change
+  at 100 ms resolution (`out-lp0-bins.txt` lists the two busiest per bin). A
+  finer look (50 ms bins) found the same, but that output was not kept; and
+  Windows Task Manager, which probably reads the GPU's state, was open during
+  the trace and during both untraced runs.
+- **When the GPU finishes work quickly, CPU 0 is mostly busy with this
+  handler.** With the probe on LP 2, CPU 0 handled 43,000 to 48,000 GPU
+  interrupts per second, 69 to 82 % of its time.
+- With the probe on LP 0, the trace's rates give CPU 0 about 66 % of its time
+  in the handler and DPCs in the first phase (49,082 per s x 13.5 us), which
+  agrees with the probe's own counter (62 to 70 % in three of its readings; the
+  fourth, at the phase's edge, 55 %).
+- **Not explained: the warm phase on LP 0.** Its handler is the shortest
+  (12 us), yet each trip has 10.3 us outside the handler and DPCs, against 3.5
+  to 4.3 us from idle. On LP 2, warm and from-idle trips are the same (4.0 and
+  4.1 us).
+
+### Result 2: the System thread starts in dxgmms2.sys, and runs when work is sent
+
+The System thread at priority 16 from E15c-diag (thread 1660 in this trace)
+starts in **dxgmms2.sys** (`rundown.py`, `out-rundown.txt`: thread 1660,
+process System, base priority 16).
+dxgmms2.sys holds the part of Windows that schedules work onto the GPU when
+HAGS is off, and its video memory manager; without symbols the routine is not
+named. Who wakes the thread, per second, during `who_wakes` (windows 1.8 to
+2.0 s long, read off the 200 ms bins; `out-readiers.txt`):
+
+| Kind of work (rate sent) | woken by our sending thread | woken from the GPU interrupt's DPC | other |
+|---|---|---|---|
+| round trips (2,703 per s) | 2,691 | 131 | 196 |
+| a stream write each time (33,552 per s) | 32,346 | 846 | 138 |
+| a kernel each time (34,575 per s) | 33,704 | 847 | 149 |
+| batches of 64 kernels (5,853 per s) | 17,464 | 2,114 | 146 |
+| batches of 64 copies, one direction (5,487 per s) | 5,457 | 110 | 215 |
+| batches of 64 copies, alternating directions (413 per s; 26,830 copies per s) | 958 | 24,312 | 156 |
+| a polling kernel (no work sent) | 3 | 203 | 224 |
+
+So it runs **when work is sent**: our thread wakes it about once per
+submission, and about 3 times per batch of 64 kernels (not explained). When
+copies inside one batch alternate between the two copy engines, the GPU
+interrupt's DPC wakes it about once per copy (0.91 per copy). Read, not shown
+(the trace has no stacks): it is woken to send the next copy to the other
+engine.
+
+### Result 3: one change of copy engine is a loop through the CPU, 35 us
+
+The alternating copies, followed one copy at a time (`chain.py`,
+`out-chain.txt`; 46,025 copies, medians; the script drops the few gaps over
+200 us between interrupts):
+
+| Step | time |
+|---|---|
+| a GPU interrupt's handler on CPU 0 ends; the scheduler thread is woken in the DPC | 3 us |
+| woken to running (its LP was usually idle) | 4 us |
+| the scheduler thread runs | 9 us |
+| its end to the next handler's end | 19 us, of which the handler itself 15 us |
+| **one copy to the next (handler end to handler end)** | **35 us** (p10 34, p90 45) |
+
+About 4 us are left between the thread's end and the next handler's start: the
+most the copy itself and the interrupt's delivery can take (a remainder of
+medians, using the earlier handler's length; not a GPU measurement). This
+matches in size, not exactly, the 30 to 42 us per engine change that E15c-diag
+Part C measured on the GPU's clock (copy to host then copy to GPU: 42.3 and
+42.7 us, 7 us more than this loop's median; the two were measured in different
+runs).
+Almost all of it is CPU time: the interrupt, the DPC, waking the scheduler
+thread, and its run.
+
+### Result 4: the second interrupt stream fits idle LPs being woken
+
+On each LP other than 0, `who_wakes`' interrupt count is close to the trace's
+wake-ups from idle on that LP plus its device interrupts (`ww_table.py`,
+`out-ww-table.txt`, which gives the two LPs with the most such interrupts per
+kind; the busiest is shown here):
+
+| Kind | LP | `who_wakes` interrupts per s | trace: wake-ups from idle per s | of them, the scheduler thread | trace: device interrupts per s |
+|---|---|---|---|---|---|
+| a stream write each time | 11 | 18,252 | 17,426 | 16,870 | 20 |
+| a kernel each time | 6 | 15,470 | 15,084 | 14,239 | 15 |
+| batches of 64 kernels | 10 | 17,852 | 18,076 | 17,601 | 7 |
+| alternating copies | 6 | 23,161 | 21,136 | 20,458 | 820 |
+| a polling kernel | 7 | 2,221 | 1,499 | 0 | 708 |
+| idle | 7 | 1,367 | 1,298 | 238 | 14 |
+
+- Over all 22 rows of `out-ww-table.txt`, wake-ups plus device interrupts come
+  to 73 % to 109 % of `who_wakes`' count, 17 rows within 90 to 104 %
+  (`ww_fit.py`, `out-ww-fit.txt`).
+- In the busy kinds (a stream write or a kernel each time, the batches, the
+  copies), the GPU scheduler thread makes up 73 to 99 % of these wake-ups, above
+  92 % in 10 of the 14 rows; in the round trips, 35 and 62 %. In the idle and
+  polling-kernel rows it is 0 to 18 %, and the counts fit there as well.
+- So the second stream fits the interrupt that wakes an idle LP to run a thread,
+  whichever thread it is; in the busy kinds that thread is mostly the GPU
+  scheduler thread. It is a fit of counts: the trace's inter-processor interrupt
+  events record only one kind, so the wake-up interrupt itself is not seen.
+- E15c-diag (Result 2) found that this stream "does not fit" several kinds. It
+  compared against one LP only; the thread spreads over two or more LPs, and per
+  LP the counts fit.
+
+### Result 5: `host_func`. Two thread wake-ups after the interrupt
+
+The callback thread is not woken by the DPC. The DPC wakes another thread of our
+process (presumably the CUDA driver's), which then wakes the callback
+(`hf_chain.py`, `out-hf-chain.txt`). In the ideal-14 run that thread woke the
+callback 4,620 times, and 4,475 of those times it had itself just been woken by
+the DPC on CPU 0; in the base run, 4,620 and 4,453. Chains with over 500 us
+between the two wake-ups are dropped.
+
+| Step (medians) | ideal LP 14 run | base run |
+|---|---|---|
+| the interrupt handler that starts it | 18 us | 18 us |
+| handler end to the driver thread woken | 3 us | 4 us |
+| woken to running | 6 us | 7 us |
+| its run to the callback woken | 4 us | 4 us |
+| woken to running | 6 us | 7 us |
+| handler end to the callback running | 19 us (p90 27) | 22 us (p90 28) |
+| **handler start to the callback running** | **38 us** (p10 33, p90 49) | **41 us** (p10 35, p90 50) |
+
+E15c-diag measured about 35 us per layer before the CPU work starts, on a quiet
+PC and without a trace. These two runs had background load and the trace's own
+cost, so the two agree in size, not to the microsecond. The handler that
+starts each chain (18 us) is longer than the round-trip probe's in P2 (12 to
+15 us; 17 to 19 us as the GPU leaves P2),
+and in the ideal-14 run longer than the median of all GPU interrupt handlers on
+CPU 0 in the same window (15 us, p90 31; base run 18 us, p90 33). Not
+explained.
+
+### Result 6: where Windows runs the callback thread. An idle LP first; if none, it preempts a lower-priority thread
+
+`cb_place.py`, `out-cb-place.txt`, 4,624 callback wake-ups in each run's
+window. "Our workers" are the ten threads of our process that ran on one even
+LP (4 to 22) in at least 95 % of their switches: the pinned workers; the
+background-load threads move between LPs and are counted apart.
+
+- **The callback runs at 9 after a wait boost.** 4,620 of its 4,624 ready
+  events in each run carry Windows' "Unwait" boost of +1, and it ran at
+  priority 9 in 1,051 of its 1,058 preemptions (base run) and 666 of 668
+  (ideal-14 run). Our pinned workers run at 8.
+- **If an LP is idle when the callback is woken, it almost always runs on an
+  idle LP**: 3,542 of the 3,605 base-run wake-ups with an LP idle at that
+  moment (98 %), and 3,919 of 3,940 in the ideal-14 run (99.5 %). In all, 77 %
+  of wake-ups (base run, 12 heavy background threads) and 85 % (ideal-14 run,
+  24 light) landed on an idle LP.
+- **If no LP is idle, it preempts a thread of lower priority**: 996 of the
+  1,058 preemptions in the base run and 653 of 668 in the ideal-14 run came
+  with no LP idle. The threads pushed off ran at priority 8 or lower.
+- With its ideal LP at 14 (a worker's LP), those preemptions land on LP 14 and
+  push the pinned worker there off: 620 of 4,624 wake-ups (606 with no LP idle).
+- In the base run Windows had given it ideal LP 11, an LP none of our workers
+  use. With no LP idle:
+  - when LP 11's thread had priority 6 or 7, the callback took LP 11 (152);
+  - when LP 11's thread had priority 8 (still below the callback's 9), the
+    callback did **not** take LP 11: it went to LP 8 (494 times) or to LP 9
+    (289). On LP 8 it pushed off the worker pinned there, at 8 (521 of the 522
+    preemptions there with no LP idle); on LP 9, threads at priority 0 to 8.
+  So it is not simply "the ideal LP if its thread is lower". Which LP Windows
+  picks among several running lower-priority threads is not settled.
+
+Read, not shown by the trace: the late worker starts of E15c-diag come from
+this, because with every LP busy the boosted callback (9) outranks a worker
+(8); workers at `THREAD_PRIORITY_HIGHEST` (10) are above it, which fits that
+fix working in E15c-diag (0 of 8,400 layers on LP 14). The trace has no worker
+late starts in it to check this against.
+
+### What it means for the engine (Alexandria P01, C1)
+
+The rules from E15c-diag stand with HAGS off; the trace gives their causes.
+With HAGS on, several change (E15c-hags).
+
+1. **Keep latency-critical threads off LP 0.** With HAGS off, each GPU
+   completion that raises an interrupt costs LP 0 a 12 to 19 us handler.
+2. **Send work in batches.** Each submission wakes the GPU scheduler thread
+   about once (a batch of 64 kernels about three times), on some other LP.
+3. **Do not change copy engines inside a hand-over.** Each change is a 35 us
+   loop through the CPU. Moving the data by kernel through pinned memory (the
+   zero-copy path) avoids it.
+4. **`host_func` costs an interrupt and two thread wake-ups per layer**, about
+   35 to 41 us.
+5. **Run the workers above priority 9** (`THREAD_PRIORITY_HIGHEST`). The
+   callback thread is boosted to 9 when its wait ends, and when every LP is busy
+   it pushes off whatever runs at 8.
+
+### Still open, and the test for each
+
+| Open | Test |
+|---|---|
+| LP 0 warm: 10.3 us per trip outside the handler | Times inside each trip from the probe itself (when it writes, when it sees the flag, gaps in its polling loop where an interrupt took the LP); no admin rights needed |
+| Why the handler is slower 0.2 to 0.4 s before NVML reports P5 | The same handler times with the GPU's clocks or link speed held fixed (needs administrator rights, owner's call) |
+| Which LP Windows picks for the callback among several running lower-priority threads (base run: LP 8 or 9, not ideal LP 11) | A trace with the ideal LP set on a core where every LP runs the same priority |
+| Batches of 64 kernels wake the scheduler thread about 3 times per batch | A trace with stacks on the submitting thread |
+| The handler that starts each `host_func` chain is longer (18 us) than the median GPU handler in the same window (15 us, ideal-14 run) | A trace with stacks |
+
+### Limits
+
+- One trace, one run per probe, HAGS off.
+- The windows inside `who_wakes` and `lp0_poll` were read off 100 to 200 ms
+  bins, by the order the probes run their phases; they are 0.2 s narrower than
+  the probes' own windows.
+- No symbols and no stacks: the modules are named, the routines are not.
+- An LP counted as idle may have a busy SMT sibling; the scripts do not look at
+  siblings. "Idle at the ready event" can be 5 to 7 us stale by the time the
+  thread runs, and in the first moments of each window the scripts do not yet
+  know every LP's state.
+- **Windows Task Manager was open** during the trace and during two E15c-diag
+  runs (`h-3` and `final-h-idle`). Its refresh wakes a kernel worker thread
+  about once a second, and it probably reads the GPU's state. E15c-hags ran
+  without it (checked before its runs: `results/E15c-hags/NOTES.md`).
+- The trace adds work for every event it records. The probes stayed within
+  about 1 us of untraced runs: LP 0 from idle 16.9 us traced against 17.9 to
+  18.1 untraced (faster under the trace; not explained), LP 0 warm 22.7 against
+  22.5. LP 2 from idle cannot be compared: the untraced runs started from P8 or
+  P5.
+
+## E15c-hags: the same probes with hardware GPU scheduling on
+
+### Question
+
+Windows can let the GPU schedule its own work ("hardware-accelerated GPU
+scheduling", HAGS). E15c-diag ran with it off. What changes when it is on: the
+costs of waits and signals through the GPU's queue, LP 0's load, other work
+beside ours, and the token times?
+
+### How
+
+- The owner turned HAGS on in Windows' settings (`HwSchMode` 2) and restarted
+  the PC on 2026-12-11 at 22:56. Same driver (610.88), Windows build and power
+  plan as E15c-diag. Checked before the batch and again before `wait_anatomy`:
+  Task Manager not running; Ollama (not ours) running with no model loaded; the
+  status bar stopped.
+- E15c-diag's final pass and cause tests ran again, 23:10 to 23:25: `e15c_diag`
+  at version 14 (E15c-diag's own runs were versions 12 to 14, which differ in
+  added variants and analysis fixes only), the other probes at their E15c-diag
+  versions except `who_wakes` (version 3 here, 2 in E15c-diag),
+  with the same file names (`results/E15c-hags/runs.sh`), so the same tools read
+  both: `python tools/hags_compare.py` prints them side by side
+  (`out-compare.txt`).
+- A new probe, `bench/wait_anatomy.cpp`, then took one queue operation apart
+  (three runs, 23:44 to 23:45; `out-wait-anatomy.txt`):
+  - **W1**: the CPU writes a value D us after it saw the GPU's last answer; the
+    GPU waits for that value, then writes a flag. Delays 0 to 1,000 us, in a
+    random order, the GPU's clocks warmed before each.
+  - **W2**: 64 operations queued that never block (writes; waits already
+    satisfied, each followed by a write; 64 satisfied waits then one write).
+  - **W3**: trains of 8 (or 64) operations in one submission. A watcher thread
+    on another LP notes when each one shows up in host memory.
+  - **REF**: a kernel that polls host memory, for comparison.
+  - It reads LP 0's interrupts and DPCs per operation from Windows' counters.
+- HAGS off is E15c-diag, run on the previous boot, about 2 to 3 hours earlier.
+  `wait_anatomy` has no HAGS-off run.
+
+### Words used here
+
+The E15c-trace entry explains LP, interrupt, DPC, priority and ideal LP. Also:
+
+- **System thread**: a thread of Windows' own kernel (process "System"), here
+  one of the graphics kernel's worker threads.
+- **Pinned memory**: host RAM the GPU can read and write directly.
+- **Enqueue call, submission, flush**: each CUDA call that queues work is an
+  enqueue call; the driver hands queued work to the GPU in submissions; the
+  probes force a submission with a stream query, called the flush here.
+- **Queue operation**: a stream wait (the GPU waits until a value in pinned
+  memory changes) or a stream write (the GPU writes a value there), queued
+  between kernels.
+- **CUDA graph**: a recorded sequence of GPU work started by one call.
+- **Zero copy / copy engines**: moving the hidden state by a kernel that reads
+  or writes pinned memory, or by the GPU's separate copy units.
+- **Driver sync, `host_func`, mailbox**: E15c's hand-offs. The CPU waits for the
+  GPU in the driver; the GPU calls a CPU function; the GPU signals and waits
+  through pinned memory (queue operations).
+- **P2, P5, P8**: the GPU's power states, P2 the fastest seen here. **SM
+  clock**: the GPU cores' clock, read through NVML, NVIDIA's monitoring library.
+- **Slow token**: a simulated token longer than 1.5 times the cell's median.
+
+### Result 1: a wait or write through the GPU's queue costs 17 to 26 us when it follows other work
+
+| Round trip through the queue (the GPU waits for a value, then writes a flag) | HAGS off | HAGS on |
+|---|---|---|
+| LP 2, GPU warm (H) | 4.0 us | 53.4 to 65.4 us |
+| LP 2 from idle, GPU in P8 (E) | 8.7 to 8.8 us | 74.0 to 93.1 us |
+| LP 0, GPU warm (H) | 22.5 us | 53.7 to 54.3 us |
+| LP 0 interrupts per trip, LP 2 (H-idle) | 0.30 to 0.37 | 2.02 to 2.73 (two runs) |
+
+`wait_anatomy` with HAGS on:
+
+Ranges below are over the three runs (each run's median per step).
+
+- **The first operation on an idle stream is fast; the ones after it are
+  not.** A train of stream writes: the first shows in host memory 5.6 us after
+  the first enqueue call starts, the second 18 to 20 us after it, each next one
+  23.9 to 26.3 us after the one before.
+- **It is the queue operation that is slow, not the work before it.** Tiny
+  kernels in a row show 4.1 to 4.5 us apart, the time of one launch call. Kernel
+  and write alternating: a write shows 16.9 to 23.3 us after the kernel before
+  it, a kernel 2.5 us after the write before it.
+- **A satisfied wait costs about as much as a write.** 64 satisfied waits then
+  one write: 20.6 to 22.0 us per wait; a satisfied wait then a write: 43.1 to
+  43.6 us per pair (W2, from the flush), 48.3 to 50.3 us per pair in a train (all
+  steps).
+- **A blocked wait followed by a write.** W1: 49.5 to 52.7 us at D = 0, falling
+  about one for one with D to 25.9 to 36.6 us at D = 25; from there it stays at
+  25 to 43 us (most readings 27 to 35) up to D = 500, and 34.8 to 37.9 us at
+  1,000. No sawtooth, so the GPU does not re-check on a timer. H's 53 to 65 us round
+  trip (also 64 pairs per submission) is close to the D = 0 case. Reading: the blocked wait sees the value within a few
+  us, and the write after it costs the rest. A wait followed by a kernel, the
+  mailbox's case, was not tested.
+- **Each stream write or wait costs LP 0 about one interrupt and two DPCs**
+  (stream writes: 1.10 to 1.15 interrupts and 1.76 to 1.78 DPCs per write;
+  tiny kernels: 0.34 to 0.37 and 0.17 to 0.24).
+- **Two System threads run for it** (`who_wakes`, three runs), where E15c-diag
+  saw one (thread 1660): threads 1584 (priority 8) and 1592 (priority 16). Per
+  round trip (a wait and a write), each runs 1.6 to 2.0 times (once 1.0). Per
+  submission of a kernel then a write, about once each (0.97 to 1.0). Per write
+  alone in its submission, which is fast, 0.12 to 0.18. Per batch of 64
+  kernels, 4.0 to 5.3.
+- **LP 0's sleep is not the cause.** With LP 0 kept busy by a spinning thread,
+  writes show 24.4 to 26.6 us apart from the third on, the same.
+- **A kernel that polls host memory takes 2.0 us per round trip** in all three
+  runs, with no interrupts, as with HAGS off.
+
+Reading, not shown: before each such operation the GPU stops until the CPU has
+handled an interrupt and run the System threads, like the copy-engine change with
+HAGS off (E15c-trace, Result 3). Test: a kernel trace with HAGS on
+(`tools/admin_trace_hags.ps1`, owner's call).
+
+LP 0 is no longer special: a round trip from LP 0 takes as long as from LP 2.
+
+### Result 2: every enqueue call costs about 5 us more, and the work starts at once
+
+| Call (`enqueue_cost`, median) | HAGS off | HAGS on |
+|---|---|---|
+| tiny kernel launch | 1.34, 1.35 us | 5.99, 6.90 us |
+| copy kernel launch | 1.40 | 6.52 |
+| copy to host, 8 KiB | 0.88, 0.89 | 5.64, 5.71 |
+| copy to GPU, 8 KiB | 0.92 | 5.56 |
+| stream write | 0.54 | 4.65 |
+| a whole zero-copy mailbox layer | 5.2 | 21.7, 26.2 |
+
+In W3, a train's first write shows in host memory before the CPU has finished
+queuing the train, about 25 us before the flush call. Reading, not shown: each
+call hands its work to the GPU at once, where with HAGS off the driver may have
+held it until the flush (test: W3 with HAGS off). Why each call costs 5 us is
+not known. Test: the same trace, with system calls recorded during
+`enqueue_cost`.
+
+### Result 3: work beside a held wait or a polling kernel no longer waits for it to end
+
+| Test | HAGS off | HAGS on |
+|---|---|---|
+| Another stream's op (same context) while stream 1 holds a wait (F) | 155,095 to 206,926 us | 9.4 to 11.3 us |
+| The same from a second context (F) | 29,689 to 31,121 us | 9.1 to 9.2 us |
+| Another stream's tiny kernel while a polling kernel runs (H) | mean 539 us, max 300,044 | mean 11.1 us, max 251 |
+| A frame in a second context while a polling kernel runs (H) | mean 29,625 us, max 63,548 | mean 827 us, max 2,007 |
+| A frame in a second context while our mailbox graph runs (G) | mean 4,253 us, max 9,306 | mean 342 us, max 519 |
+| A second stream's kernel while stream 1 holds a wait (`concur_check`, 54 cases) | waited in 36 | ran at once in 48, before stream 1 finished in the other 6 |
+
+Beside big kernels nothing changed: a write from a second context took 269.4
+us with HAGS off and 268.7 on (F). And a second context's frame beside a polling
+kernel still took 4.5 times as long as with no queue work (827 against 184 to
+185 us, H). With HAGS on the driver reports one async engine
+(`async_engine_count` 1, was 5).
+
+### Result 4: copy-engine changes got cheaper
+
+E15c-diag Part C, GPU time per op with events between ops: copy to host then
+copy to GPU 42.3 and 42.7 us, now 7.8 and 7.7. Kernel, copy to host, copy to
+GPU: 112 us per layer without events, now 50. A change from the compute engine
+to a copy engine and back still costs 24 to 30 us per op (a kernel and a copy
+to host in turn: 33.5 and 30.1 us, now 24.7 and 24.0; a kernel and a copy to
+GPU in turn: 42.4 and 37.7, now 29.7 and 29.8). Same-engine pairs rose: kernel
+then kernel 3.07 to 7.49 and 8.03 us; copy to host twice 4.96 to 8.03; copy to
+GPU twice 3.33 to 8.13. Two readings, not tested: the GPU now follows the CPU's
+slower enqueue calls (Result 2), or an event record costs like a stream write.
+
+### Result 5: tokens. The mailbox lost its lead; driver sync with zero copy is best
+
+Median us per token, quiet PC, base workers (`out-compare.txt` has every cell):
+
+| Hand-over | HAGS off | HAGS on |
+|---|---|---|
+| mailbox in a CUDA graph | 8,646 | 9,900 |
+| mailbox | 8,840 | 10,401 |
+| `host_func` | 9,917 | 9,823 |
+| driver sync, zero copy | 9,533 | 9,205 |
+| driver sync, copy engines | 10,850 | 9,888 |
+
+- The mailbox pays Result 1 twice per layer: its `signal+up` (the flag to the
+  CPU plus the value back, a stream write and a stream wait; this sum does not
+  depend on the clock offset, Result 7) went from 8.6 to 44.8 us per layer in
+  the graph, 8.7 to 40.2 without. That is 660 to 760 us of the 1,254 and 1,561
+  us more per token; the rest is not split.
+- Driver sync's `signal+up` went down, 37.7 to 15.1 us, and `host_func`'s 59.5
+  to 45.7.
+- Best with HAGS on: driver sync with zero copy, 9,007 to 9,265 us on the quiet
+  PC (three worker variants) and 8,861 to 9,257 with background load and the
+  workers at high priority. Best with HAGS off: the mailbox in a graph, 8,613 to
+  8,670 quiet, 8,584 to 8,609 with light load and high priority.
+
+### Result 6: `host_func`'s tail under load comes from the callback's ideal LP, not HAGS
+
+Under background load `host_func` had 69, 102, 58 and 154 slow tokens of 400
+with HAGS on, against 0, 3, 4 and 21 off. The cause named for most of them was
+"worker off the CPU before its job": 66, 96, 49 and 101 (in the fourth cell 44
+more were spread over several layers). The cause is the ideal LP Windows gives
+the callback thread when the process starts, which changed between runs
+(`out-compare.txt`):
+
+| Run | callback's ideal LP, HAGS off | HAGS on |
+|---|---|---|
+| quiet | 22 | 2 |
+| background load | 3 | 13 |
+| NVML reads | 11 | 21 |
+
+- With ideal LP 13 the late workers sat on LP 14, as with ideal 15 in
+  E15c-diag; with ideal 21 (NVML runs, HAGS on) on LP 20, as with ideal 11 on
+  LP 8 (HAGS off): 209 to 514 late starts (over 1 ms) per run on that LP,
+  against 239 to 418.
+- With the ideal LP set by the probe, off and on agree: ideal 3: 0, 3 and 32
+  slow tokens off against 1, 1 and 21 on; ideal 14: 7, 77, 155 against 7, 103,
+  167; ideal 15: 6, 82, 114 against 12, 99, 139; workers at high priority: 0 to
+  7 against 0 to 5. Ideal 13 itself, the case of the HAGS-on noise run, was not
+  run with HAGS off.
+
+### Result 7: the probe's clock offset is less sure with HAGS on
+
+`e15c_diag` lines up the GPU's clock with the CPU's by stream round trips. Its
+error bound was 2.55 to 5.0 us over all token cells with HAGS off and is 15.6
+to 26.2 us on, because each round trip now takes about 50 us. Per-phase splits
+with HAGS on are unsure by about 20 us, and some come out negative (driver
+sync's `signal`, -9.3 to -14.0 us). Token times, and sums of a phase to the CPU
+and one back, do not depend on it.
+
+### Found on the way
+
+- **The GPU stayed in low clocks under light sync traffic.** In Part A (round
+  trips on one LP at a time, 2 s each), six of the seven windows read 210 to
+  330 MHz: about 12,000 trips per second did not raise the clocks. Part A's 60.8
+  to 80.7 us is partly that; `wait_anatomy` warms the GPU first.
+- **An earlier `host_func` "worse with HAGS on" reading was the ideal LP**
+  (Result 6), found before anything was written down.
+
+### What it means for the engine (Alexandria P01, C1)
+
+The owner's PC now runs with HAGS on, so the engine must handle both.
+
+1. **With HAGS on, keep stream writes and waits out of the hand-over** (and
+   probably event records: Result 4). A write after other work costs 17 to 26
+   us, a satisfied wait about as much, and the mailbox's write and wait per
+   layer cost 32 to 36 us more than with HAGS off. The way to test (E15d):
+   signal the CPU by a kernel writing to pinned memory, and make the GPU wait
+   with a kernel that polls pinned memory (2.0 us per round trip alone).
+2. **A polling kernel holds back other streams' kernels only with HAGS off.** With HAGS off it
+   held another stream's kernel back by up to 300 ms; with HAGS on that kernel
+   took 11 us on average. A second context's frame still took 4.5 times as long
+   beside it (Result 3).
+3. **Launch fewer calls.** Each enqueue call costs about 6 us with HAGS on, so
+   a CUDA graph (one launch for many kernels) matters more. The cost of a graph
+   launch with HAGS on is not measured yet.
+4. **Zero copy still beats the copy engines**, though changes of engine are
+   cheaper now.
+5. **With HAGS on, other work runs beside our waits, not beside our big
+   kernels.** A frame drawn by a second context took 0.34 ms on average (max
+   0.52) beside our mailbox graph, against 4.3 ms (max 9.3) with HAGS off; beside
+   a polling kernel, 0.83 ms (max 2.0). Beside big kernels a second context's
+   write took about 269 us in both settings.
+6. **Set the callback thread's ideal LP to an LP no worker uses, or run the
+   workers at high priority, in both settings** (Result 6: ideal 3 was good,
+   ideals 14 and 15, workers' LPs, were not).
+7. **Today's best with HAGS on is driver sync with zero copy** (9,007 to 9,265
+   us per token). A mailbox built on rule 1 is untested (E15d).
+
+### Still open, and the test for each
+
+| Open | Test |
+|---|---|
+| Why a queue operation after other work costs 17 to 26 us, one interrupt, two DPCs and two System thread runs | Kernel trace with HAGS on, part A (`tools/admin_trace_hags.ps1`; owner's call) |
+| Why every enqueue call costs about 5 us more | The same script, part B (system calls during `enqueue_cost`) |
+| The modules of System threads 1584 and 1592 | The same trace's thread list |
+| Same-engine pairs at 7.5 to 8.1 us: the CPU's pace or the event records | The same chains inside a CUDA graph, and a W3 train with event records (E15d's probe) |
+| The clock offset with HAGS on | Line up the clocks with the polling kernel (E15d's probe) |
+| A mailbox that signals by kernel writes and waits with a polling kernel | E15d |
+| A stream wait followed by a kernel (the mailbox's case): its cost | W1 with a kernel after the wait (E15d's probe) |
+| Whether, with HAGS off, the driver holds queued work until the flush | W3 with HAGS off (a restart, the owner's call) |
+
+### Limits
+
+- One batch and three `wait_anatomy` runs, on one boot. HAGS off was measured on
+  the previous boot, about 2 to 3 hours earlier. `who_wakes` ran three times,
+  `lp0_poll --idle-trace` twice, the other batch probes once.
+- `wait_anatomy` ran only with HAGS on; its HAGS-off comparison is E15c-diag's
+  H, E and A2.
+- W1 queues 64 wait-and-write pairs per submission, so its smallest delays are
+  partly the W2 case. W3 trains are paced by the CPU's enqueue calls while they
+  are being queued.
+- LP 0's counts come from Windows' performance counters, read per window.

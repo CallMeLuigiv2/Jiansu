@@ -1,0 +1,5 @@
+timestamps read as handler start times: 58,486 of 99,732 DPCs would start inside an interrupt handler on their CPU; 57,797 more than 1 us before its end (the dump rounds to whole microseconds)
+timestamps read as handler end times: 1,385 of 99,732 DPCs would start inside an interrupt handler on their CPU; 0 more than 1 us before its end (the dump rounds to whole microseconds)
+thread 46484: IdealProc when switched out {'14': 1826, '4': 2}; when switched in {'14': 1458, '12': 192, '13': 90, '15': 72}
+thread 47864: IdealProc when switched out {'14': 5441, '22': 2}; when switched in {'5': 1413, '7': 1197, '9': 818, '14': 743}
+threads with >= 100 switches: 178; with one IdealProc value when switched out: 161; when switched in: 0

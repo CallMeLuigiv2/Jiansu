@@ -1,0 +1,22 @@
+== ideal 14
+callback readied by: [(('e15c_diag.exe', '6352'), 4620), (('e15c_diag.exe', '15140'), 3), (('conhost.exe', '28928'), 1)]
+that thread readied by: [(('DPC', 0), 4475), (('e15c_diag.exe', 2), 121), (('dwm.exe', 11), 9), (('dwm.exe', 1), 4)]
+  all GPU interrupts (vector 129) on CPU 0 in the window: n 44675  handler median 15.0 us  p10 14  p90 31
+  0 handler (the one before the chain) n  4478 median  18.0 us  p10 16  p90 23
+  1 isr_end_to_X_ready           n  4478 median   3.0 us  p10 2  p90 7
+  2 X_ready_to_run               n  4478 median   6.0 us  p10 5  p90 8
+  3 X_run_to_callback_ready      n  4478 median   4.0 us  p10 2  p90 5
+  4 callback_ready_to_run        n  4478 median   6.0 us  p10 5  p90 7
+  total handler_start_to_callback_run n  4478 median  38.0 us  p10 33  p90 49
+  total isr_end_to_callback_run  n  4478 median  19.0 us  p10 17  p90 27
+== base run
+callback readied by: [(('e15c_diag.exe', '44096'), 4620), (('e15c_diag.exe', '44132'), 3), (('conhost.exe', '28928'), 1)]
+that thread readied by: [(('DPC', 0), 4453), (('e15c_diag.exe', 2), 128), (('dwm.exe', 15), 8), (('dwm.exe', 17), 6)]
+  all GPU interrupts (vector 129) on CPU 0 in the window: n 57648  handler median 18.0 us  p10 15  p90 33
+  0 handler (the one before the chain) n  4458 median  18.0 us  p10 16  p90 24
+  1 isr_end_to_X_ready           n  4458 median   4.0 us  p10 3  p90 7
+  2 X_ready_to_run               n  4458 median   7.0 us  p10 5  p90 9
+  3 X_run_to_callback_ready      n  4458 median   4.0 us  p10 3  p90 6
+  4 callback_ready_to_run        n  4458 median   7.0 us  p10 5  p90 8
+  total handler_start_to_callback_run n  4458 median  41.0 us  p10 35  p90 50
+  total isr_end_to_callback_run  n  4458 median  22.0 us  p10 18  p90 28

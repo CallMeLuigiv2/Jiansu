@@ -1,0 +1,23 @@
+| kind | LP | who_wakes interrupts/s | trace: wake-ups from idle/s | of them dxgmms2 thread/s | trace: device interrupts/s |
+| idle | 7 | 1,367 | 1,298 | 238 | 14 |
+| idle | 10 | 1,237 | 1,166 | 0 | 184 |
+| round_trips | 11 | 3,563 | 3,376 | 2,108 | 159 |
+| round_trips | 7 | 1,960 | 1,776 | 625 | 33 |
+| write_each_submitted | 11 | 18,252 | 17,426 | 16,870 | 20 |
+| write_each_submitted | 7 | 11,437 | 10,918 | 10,076 | 19 |
+| kernel_each_submitted | 6 | 15,470 | 15,084 | 14,239 | 15 |
+| kernel_each_submitted | 10 | 13,341 | 12,088 | 11,334 | 12 |
+| kernels_64_batched | 10 | 17,852 | 18,076 | 17,601 | 7 |
+| kernels_64_batched | 6 | 2,165 | 1,686 | 1,231 | 4 |
+| kernels_64_batched_events | 6 | 10,765 | 10,395 | 9,948 | 11 |
+| kernels_64_batched_events | 10 | 8,163 | 8,471 | 8,228 | 7 |
+| copies_64_batched_d2h_only | 9 | 3,492 | 3,312 | 2,526 | 30 |
+| copies_64_batched_d2h_only | 6 | 3,290 | 2,939 | 2,470 | 61 |
+| copies_64_batched_d2h_h2d | 6 | 23,161 | 21,136 | 20,458 | 820 |
+| copies_64_batched_d2h_h2d | 9 | 4,025 | 3,302 | 2,668 | 206 |
+| poll_kernel_trips | 7 | 2,221 | 1,499 | 0 | 708 |
+| poll_kernel_trips | 6 | 1,600 | 976 | 138 | 759 |
+| write_each_submitted#2 | 6 | 23,061 | 22,317 | 22,021 | 154 |
+| write_each_submitted#2 | 10 | 6,117 | 6,219 | 6,108 | 73 |
+| idle#2 | 4 | 1,267 | 1,223 | 179 | 17 |
+| idle#2 | 7 | 1,051 | 714 | 0 | 50 |

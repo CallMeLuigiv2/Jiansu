@@ -1,0 +1,22 @@
+{"test":"system","probe":"lp0-poll-5","unix_time":1797049209,"cpu":"AMD Ryzen 9 5900X 12-Core Processor","os":"Windows 10.0 build 26300","hags_hwschmode":2,"power_plan":"Balanced"}
+{"test":"lp0_poll","mode":"kernel_polls_host_memory","cpu_lp":2,"trips":559610,"trips_per_s":466277,"median_us":2.00,"p10_us":1.90,"p90_us":2.40,"lp0_interrupts_per_s":552,"lp0_interrupt_time_pct":0.0,"lp0_dpcs_per_s":142,"sm_mhz":2790,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"stream_wait_and_write","cpu_lp":2,"trips":19215,"trips_per_s":16253,"median_us":53.40,"p10_us":47.80,"p90_us":59.50,"lp0_interrupts_per_s":40526,"lp0_interrupt_time_pct":35.1,"lp0_dpcs_per_s":65170,"sm_mhz":2790,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"kernel_polls_host_memory","cpu_lp":0,"trips":556266,"trips_per_s":463439,"median_us":2.00,"p10_us":1.90,"p90_us":2.40,"lp0_interrupts_per_s":650,"lp0_interrupt_time_pct":0.0,"lp0_dpcs_per_s":149,"sm_mhz":2790,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"stream_wait_and_write","cpu_lp":0,"trips":18648,"trips_per_s":15763,"median_us":53.70,"p10_us":51.70,"p90_us":60.80,"lp0_interrupts_per_s":33545,"lp0_interrupt_time_pct":42.9,"lp0_dpcs_per_s":63244,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"kernel_polls_host_memory","cpu_lp":1,"trips":578942,"trips_per_s":482391,"median_us":2.00,"p10_us":1.90,"p90_us":2.10,"lp0_interrupts_per_s":138,"lp0_interrupt_time_pct":0.0,"lp0_dpcs_per_s":114,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"stream_wait_and_write","cpu_lp":1,"trips":15057,"trips_per_s":12697,"median_us":70.80,"p10_us":65.30,"p90_us":77.20,"lp0_interrupts_per_s":25921,"lp0_interrupt_time_pct":24.6,"lp0_dpcs_per_s":50960,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"kernel_polls_host_memory","cpu_lp":4,"trips":565296,"trips_per_s":471017,"median_us":2.00,"p10_us":1.90,"p90_us":2.40,"lp0_interrupts_per_s":1270,"lp0_interrupt_time_pct":0.0,"lp0_dpcs_per_s":137,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"stream_wait_and_write","cpu_lp":4,"trips":17640,"trips_per_s":14901,"median_us":59.00,"p10_us":51.70,"p90_us":67.70,"lp0_interrupts_per_s":35906,"lp0_interrupt_time_pct":53.3,"lp0_dpcs_per_s":59786,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"kernel_polls_host_memory","cpu_lp":0,"trips":574287,"trips_per_s":478429,"median_us":2.00,"p10_us":1.90,"p90_us":2.30,"lp0_interrupts_per_s":700,"lp0_interrupt_time_pct":0.0,"lp0_dpcs_per_s":165,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"stream_wait_and_write","cpu_lp":0,"trips":18963,"trips_per_s":16017,"median_us":54.30,"p10_us":30.50,"p90_us":64.00,"lp0_interrupts_per_s":32986,"lp0_interrupt_time_pct":50.7,"lp0_dpcs_per_s":64281,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"kernel_polls_host_memory","cpu_lp":2,"trips":573647,"trips_per_s":477986,"median_us":2.00,"p10_us":1.90,"p90_us":2.30,"lp0_interrupts_per_s":422,"lp0_interrupt_time_pct":0.0,"lp0_dpcs_per_s":142,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"lp0_poll","mode":"stream_wait_and_write","cpu_lp":2,"trips":16317,"trips_per_s":13785,"median_us":65.40,"p10_us":58.20,"p90_us":75.50,"lp0_interrupts_per_s":28810,"lp0_interrupt_time_pct":10.4,"lp0_dpcs_per_s":55330,"sm_mhz":2805,"mem_mhz":10251,"pcie_gen":4}
+{"test":"other_work","trips":"none","other":"tiny_kernel_same_context_stream2","count":136355,"mean_us":9.2,"max_us":270.7}
+{"test":"other_work","trips":"none","other":"frame_in_second_context","count":73,"mean_us":183.7,"max_us":1969.7}
+{"test":"other_work","trips":"queue","other":"tiny_kernel_same_context_stream2","count":89214,"mean_us":14.1,"max_us":395.7}
+{"test":"other_work","trips":"queue","other":"frame_in_second_context","count":72,"mean_us":247.5,"max_us":2329.4}
+{"test":"other_work","trips":"poll_kernel","other":"tiny_kernel_same_context_stream2","count":113029,"mean_us":11.1,"max_us":250.6}
+{"test":"other_work","trips":"poll_kernel","other":"frame_in_second_context","count":73,"mean_us":827.3,"max_us":2007.2}
+{"test":"other_work","trips":"none","other":"tiny_kernel_same_context_stream2","count":136780,"mean_us":9.2,"max_us":240.9}
+{"test":"other_work","trips":"none","other":"frame_in_second_context","count":72,"mean_us":185.2,"max_us":2066.8}
+{"test":"done"}

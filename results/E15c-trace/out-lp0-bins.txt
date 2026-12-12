@@ -1,0 +1,224 @@
+   3.0s isr    800/s mean  38.2 med   42 [dxgkrnl.sys] | dpc   1600/s mean 20.3 [('nvlddmkm.sys', 134), ('dxgkrnl.sys', 18)] | probe on {} out_cpu0 0
+   3.1s isr    760/s mean  36.4 med   41 [dxgkrnl.sys] | dpc   1580/s mean 19.0 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 18)] | probe on {} out_cpu0 0
+   3.2s isr    930/s mean  34.4 med   40 [dxgkrnl.sys] | dpc   1900/s mean 18.7 [('nvlddmkm.sys', 153), ('dxgkrnl.sys', 27)] | probe on {} out_cpu0 0
+   3.3s isr   1310/s mean  29.5 med   27 [dxgkrnl.sys] | dpc   2330/s mean 28.4 [('nvlddmkm.sys', 184), ('dxgkrnl.sys', 41)] | probe on {10: 36, 6: 31} out_cpu0 30
+   3.4s isr   2370/s mean  19.2 med   16 [dxgkrnl.sys] | dpc   3630/s mean 16.8 [('nvlddmkm.sys', 222), ('dxgkrnl.sys', 127)] | probe on {10: 34, 6: 12} out_cpu0 20
+   3.5s isr    870/s mean  21.5 med   23 [dxgkrnl.sys] | dpc   1740/s mean 12.2 [('nvlddmkm.sys', 140), ('dxgkrnl.sys', 25)] | probe on {22: 6, 10: 2} out_cpu0 0
+   3.6s isr    780/s mean  22.5 med   25 [dxgkrnl.sys] | dpc   1610/s mean 13.0 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 18)] | probe on {10: 1} out_cpu0 0
+   3.7s isr    860/s mean  22.2 med   24 [dxgkrnl.sys] | dpc   1780/s mean 13.0 [('nvlddmkm.sys', 144), ('dxgkrnl.sys', 25)] | probe on {10: 11, 6: 8} out_cpu0 0
+   3.8s isr    870/s mean  22.4 med   24 [dxgkrnl.sys] | dpc   1830/s mean 11.9 [('nvlddmkm.sys', 147), ('dxgkrnl.sys', 24)] | probe on {7: 1} out_cpu0 0
+   3.9s isr    830/s mean  22.2 med   24 [dxgkrnl.sys] | dpc   1690/s mean 13.1 [('nvlddmkm.sys', 139), ('dxgkrnl.sys', 22)] | probe on {7: 1} out_cpu0 0
+   4.0s isr    850/s mean  22.1 med   24 [dxgkrnl.sys] | dpc   1740/s mean 12.5 [('nvlddmkm.sys', 144), ('dxgkrnl.sys', 23)] | probe on {2: 1} out_cpu0 0
+   4.1s isr    800/s mean  21.9 med   24 [dxgkrnl.sys] | dpc   1650/s mean 12.2 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 20)] | probe on {6: 1} out_cpu0 0
+   4.2s isr    940/s mean  20.9 med   24 [dxgkrnl.sys] | dpc   1880/s mean 12.7 [('nvlddmkm.sys', 148), ('dxgkrnl.sys', 25)] | probe on {6: 1} out_cpu0 0
+   4.3s isr    750/s mean  22.5 med   25 [dxgkrnl.sys] | dpc   1540/s mean 12.5 [('nvlddmkm.sys', 129), ('dxgkrnl.sys', 19)] | probe on {11: 1} out_cpu0 0
+   4.4s isr    830/s mean  21.2 med   23 [dxgkrnl.sys] | dpc   1680/s mean 12.9 [('nvlddmkm.sys', 137), ('dxgkrnl.sys', 20)] | probe on {8: 1} out_cpu0 0
+   4.5s isr    780/s mean  22.3 med   24 [dxgkrnl.sys] | dpc   1610/s mean 12.7 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 21)] | probe on {11: 1} out_cpu0 0
+   4.6s isr    850/s mean  22.2 med   24 [dxgkrnl.sys] | dpc   1760/s mean 13.0 [('nvlddmkm.sys', 148), ('dxgkrnl.sys', 21)] | probe on {11: 1} out_cpu0 0
+   4.7s isr    830/s mean  21.2 med   24 [dxgkrnl.sys] | dpc   1650/s mean 11.4 [('nvlddmkm.sys', 130), ('dxgkrnl.sys', 18)] | probe on {7: 1} out_cpu0 0
+   4.8s isr    770/s mean  22.6 med   24 [dxgkrnl.sys] | dpc   1620/s mean 12.2 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 18)] | probe on {} out_cpu0 0
+   4.9s isr    830/s mean  22.2 med   24 [dxgkrnl.sys] | dpc   1720/s mean 12.0 [('nvlddmkm.sys', 141), ('dxgkrnl.sys', 23)] | probe on {2: 1} out_cpu0 0
+   5.0s isr    880/s mean  26.2 med   27 [dxgkrnl.sys] | dpc   1800/s mean 14.2 [('nvlddmkm.sys', 148), ('dxgkrnl.sys', 24)] | probe on {2: 1} out_cpu0 0
+   5.1s isr    750/s mean  24.3 med   27 [dxgkrnl.sys] | dpc   1580/s mean 14.5 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 18)] | probe on {11: 1} out_cpu0 0
+   5.2s isr    840/s mean  23.2 med   26 [dxgkrnl.sys] | dpc   1680/s mean 13.3 [('nvlddmkm.sys', 136), ('dxgkrnl.sys', 18)] | probe on {4: 1} out_cpu0 0
+   5.3s isr    770/s mean  24.2 med   26 [dxgkrnl.sys] | dpc   1610/s mean 14.2 [('nvlddmkm.sys', 134), ('dxgkrnl.sys', 19)] | probe on {8: 1} out_cpu0 0
+   5.4s isr    830/s mean  23.2 med   25 [dxgkrnl.sys] | dpc   1670/s mean 14.3 [('nvlddmkm.sys', 139), ('dxgkrnl.sys', 20)] | probe on {5: 1} out_cpu0 0
+   5.5s isr    910/s mean  23.5 med   26 [dxgkrnl.sys] | dpc   1840/s mean 15.6 [('nvlddmkm.sys', 148), ('dxgkrnl.sys', 29)] | probe on {7: 1} out_cpu0 0
+   5.6s isr    800/s mean  24.1 med   26 [dxgkrnl.sys] | dpc   1630/s mean 14.1 [('nvlddmkm.sys', 139), ('dxgkrnl.sys', 17)] | probe on {5: 1} out_cpu0 0
+   5.7s isr    840/s mean  23.8 med   26 [dxgkrnl.sys] | dpc   1650/s mean 15.0 [('nvlddmkm.sys', 130), ('dxgkrnl.sys', 18)] | probe on {17: 1} out_cpu0 0
+   5.8s isr    810/s mean  24.9 med   27 [dxgkrnl.sys] | dpc   1600/s mean 16.2 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 17)] | probe on {13: 1} out_cpu0 0
+   5.9s isr    760/s mean  25.2 med   26 [dxgkrnl.sys] | dpc   1590/s mean 15.8 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 18)] | probe on {2: 1} out_cpu0 0
+   6.0s isr    940/s mean  29.1 med   32 [dxgkrnl.sys] | dpc   1840/s mean 19.6 [('nvlddmkm.sys', 149), ('dxgkrnl.sys', 26)] | probe on {} out_cpu0 0
+   6.1s isr    760/s mean  30.6 med   33 [dxgkrnl.sys] | dpc   1570/s mean 17.6 [('nvlddmkm.sys', 134), ('dxgkrnl.sys', 17)] | probe on {23: 1} out_cpu0 0
+   6.2s isr    920/s mean  24.1 med   26 [dxgkrnl.sys] | dpc   1830/s mean 15.7 [('nvlddmkm.sys', 144), ('dxgkrnl.sys', 25)] | probe on {2: 1} out_cpu0 0
+   6.3s isr    760/s mean  24.7 med   27 [dxgkrnl.sys] | dpc   1580/s mean 15.0 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 18)] | probe on {8: 1} out_cpu0 0
+   6.4s isr    840/s mean  24.0 med   26 [dxgkrnl.sys] | dpc   1590/s mean 16.9 [('nvlddmkm.sys', 128), ('dxgkrnl.sys', 21)] | probe on {17: 1} out_cpu0 0
+   6.5s isr    880/s mean  23.7 med   25 [dxgkrnl.sys] | dpc   1770/s mean 15.5 [('nvlddmkm.sys', 145), ('dxgkrnl.sys', 25)] | probe on {13: 1} out_cpu0 0
+   6.6s isr    800/s mean  25.2 med   27 [dxgkrnl.sys] | dpc   1580/s mean 16.4 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 16)] | probe on {11: 1} out_cpu0 0
+   6.7s isr    770/s mean  23.7 med   26 [dxgkrnl.sys] | dpc   1570/s mean 12.9 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 18)] | probe on {5: 1} out_cpu0 0
+   6.8s isr    780/s mean  23.7 med   27 [dxgkrnl.sys] | dpc   1620/s mean 12.8 [('nvlddmkm.sys', 132), ('dxgkrnl.sys', 19)] | probe on {23: 1} out_cpu0 0
+   6.9s isr    880/s mean  24.1 med   26 [dxgkrnl.sys] | dpc   1800/s mean 14.1 [('nvlddmkm.sys', 146), ('dxgkrnl.sys', 23)] | probe on {8: 1} out_cpu0 0
+   7.0s isr    890/s mean  27.9 med   31 [dxgkrnl.sys] | dpc   1760/s mean 18.7 [('nvlddmkm.sys', 145), ('dxgkrnl.sys', 23)] | probe on {0: 1} out_cpu0 10
+   7.1s isr    840/s mean  28.3 med   31 [dxgkrnl.sys] | dpc   1720/s mean 17.0 [('nvlddmkm.sys', 142), ('dxgkrnl.sys', 22)] | probe on {} out_cpu0 0
+   7.2s isr    860/s mean  28.1 med   31 [dxgkrnl.sys] | dpc   1720/s mean 16.4 [('nvlddmkm.sys', 136), ('dxgkrnl.sys', 21)] | probe on {2: 1} out_cpu0 0
+   7.3s isr    790/s mean  25.6 med   27 [dxgkrnl.sys] | dpc   1620/s mean 15.8 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 18)] | probe on {2: 1} out_cpu0 0
+   7.4s isr    900/s mean  24.0 med   26 [dxgkrnl.sys] | dpc   1820/s mean 16.6 [('nvlddmkm.sys', 144), ('dxgkrnl.sys', 28)] | probe on {2: 1} out_cpu0 0
+   7.5s isr    820/s mean  24.5 med   26 [dxgkrnl.sys] | dpc   1670/s mean 14.5 [('nvlddmkm.sys', 139), ('dxgkrnl.sys', 20)] | probe on {2: 1} out_cpu0 0
+   7.6s isr    840/s mean  24.0 med   26 [dxgkrnl.sys] | dpc   1720/s mean 15.6 [('nvlddmkm.sys', 143), ('dxgkrnl.sys', 23)] | probe on {2: 1} out_cpu0 0
+   7.7s isr    840/s mean  23.0 med   26 [dxgkrnl.sys] | dpc   1630/s mean 14.7 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 17)] | probe on {11: 1} out_cpu0 0
+   7.8s isr    760/s mean  26.1 med   27 [dxgkrnl.sys] | dpc   1590/s mean 15.5 [('nvlddmkm.sys', 132), ('dxgkrnl.sys', 18)] | probe on {10: 1} out_cpu0 0
+   7.9s isr    800/s mean  28.8 med   30 [dxgkrnl.sys] | dpc   1600/s mean 17.2 [('nvlddmkm.sys', 132), ('dxgkrnl.sys', 19)] | probe on {6: 1} out_cpu0 0
+   8.0s isr    880/s mean  23.9 med   25 [dxgkrnl.sys] | dpc   1780/s mean 16.3 [('nvlddmkm.sys', 149), ('dxgkrnl.sys', 22)] | probe on {13: 1} out_cpu0 0
+   8.1s isr    850/s mean  25.8 med   27 [dxgkrnl.sys] | dpc   1740/s mean 16.5 [('nvlddmkm.sys', 141), ('dxgkrnl.sys', 22)] | probe on {23: 1} out_cpu0 0
+   8.2s isr   1020/s mean  23.6 med   25 [dxgkrnl.sys] | dpc   1990/s mean 15.6 [('nvlddmkm.sys', 156), ('dxgkrnl.sys', 30)] | probe on {0: 1} out_cpu0 10
+   8.3s isr    770/s mean  24.7 med   26 [dxgkrnl.sys] | dpc   1610/s mean 14.6 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 18)] | probe on {} out_cpu0 0
+   8.4s isr    790/s mean  23.5 med   26 [dxgkrnl.sys] | dpc   1600/s mean 14.5 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 18)] | probe on {7: 1} out_cpu0 0
+   8.5s isr    770/s mean  24.5 med   27 [dxgkrnl.sys] | dpc   1550/s mean 15.5 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 17)] | probe on {2: 1} out_cpu0 0
+   8.6s isr    760/s mean  24.9 med   26 [dxgkrnl.sys] | dpc   1590/s mean 15.2 [('nvlddmkm.sys', 134), ('dxgkrnl.sys', 18)] | probe on {23: 1} out_cpu0 0
+   8.7s isr  18330/s mean  14.1 med   13 [dxgkrnl.sys] | dpc  19430/s mean  1.5 [('nvlddmkm.sys', 1873), ('dxgkrnl.sys', 59)] | probe on {0: 14, 2: 1} out_cpu0 130
+   8.8s isr  50290/s mean  13.2 med   13 [dxgkrnl.sys] | dpc  51670/s mean  0.4 [('nvlddmkm.sys', 5053), ('dxgkrnl.sys', 99)] | probe on {2: 1} out_cpu0 0
+   8.9s isr  49510/s mean  13.3 med   13 [dxgkrnl.sys] | dpc  50810/s mean  0.4 [('nvlddmkm.sys', 4968), ('dxgkrnl.sys', 99)] | probe on {0: 15, 10: 1} out_cpu0 150
+   9.0s isr  50550/s mean  13.1 med   13 [dxgkrnl.sys] | dpc  51860/s mean  0.4 [('nvlddmkm.sys', 5073), ('dxgkrnl.sys', 100)] | probe on {2: 1} out_cpu0 0
+   9.1s isr  50100/s mean  13.3 med   13 [dxgkrnl.sys] | dpc  51460/s mean  0.5 [('nvlddmkm.sys', 5035), ('dxgkrnl.sys', 99)] | probe on {0: 15, 2: 1} out_cpu0 150
+   9.2s isr  49560/s mean  13.3 med   13 [dxgkrnl.sys] | dpc  50960/s mean  0.6 [('nvlddmkm.sys', 4978), ('dxgkrnl.sys', 106)] | probe on {2: 1} out_cpu0 0
+   9.3s isr  49810/s mean  13.3 med   13 [dxgkrnl.sys] | dpc  51110/s mean  0.5 [('nvlddmkm.sys', 4998), ('dxgkrnl.sys', 98)] | probe on {0: 14, 2: 1} out_cpu0 140
+   9.4s isr  50520/s mean  13.0 med   13 [dxgkrnl.sys] | dpc  52090/s mean  0.5 [('nvlddmkm.sys', 5090), ('dxgkrnl.sys', 99)] | probe on {10: 1} out_cpu0 0
+   9.5s isr  49280/s mean  13.5 med   13 [dxgkrnl.sys] | dpc  50720/s mean  0.5 [('nvlddmkm.sys', 4961), ('dxgkrnl.sys', 100)] | probe on {0: 14} out_cpu0 140
+   9.6s isr  40790/s mean  15.8 med   17 [dxgkrnl.sys] | dpc  42020/s mean  0.7 [('nvlddmkm.sys', 4107), ('dxgkrnl.sys', 83)] | probe on {4: 1} out_cpu0 0
+   9.7s isr  36710/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  37990/s mean  0.7 [('nvlddmkm.sys', 3699), ('dxgkrnl.sys', 90)] | probe on {0: 10, 4: 1} out_cpu0 100
+   9.8s isr  37620/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  38780/s mean  0.7 [('nvlddmkm.sys', 3783), ('dxgkrnl.sys', 81)] | probe on {2: 1} out_cpu0 0
+   9.9s isr  37710/s mean  17.1 med   17 [dxgkrnl.sys] | dpc  38810/s mean  0.7 [('nvlddmkm.sys', 3793), ('dxgkrnl.sys', 76)] | probe on {0: 12, 4: 1} out_cpu0 120
+  10.0s isr  37700/s mean  17.1 med   17 [dxgkrnl.sys] | dpc  38870/s mean  0.7 [('nvlddmkm.sys', 3794), ('dxgkrnl.sys', 81)] | probe on {14: 1, 0: 1} out_cpu0 10
+  10.1s isr  36990/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  38140/s mean  0.7 [('nvlddmkm.sys', 3722), ('dxgkrnl.sys', 81)] | probe on {0: 14, 11: 1} out_cpu0 140
+  10.2s isr  35500/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  36750/s mean  0.8 [('nvlddmkm.sys', 3572), ('dxgkrnl.sys', 92)] | probe on {2: 1} out_cpu0 0
+  10.3s isr  36940/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  38140/s mean  0.7 [('nvlddmkm.sys', 3723), ('dxgkrnl.sys', 80)] | probe on {0: 15, 9: 1} out_cpu0 150
+  10.4s isr  40280/s mean  15.5 med   17 [dxgkrnl.sys] | dpc  41330/s mean  0.6 [('nvlddmkm.sys', 4034), ('dxgkrnl.sys', 83)] | probe on {5: 1} out_cpu0 0
+  10.5s isr  37300/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  38530/s mean  0.7 [('nvlddmkm.sys', 3760), ('dxgkrnl.sys', 81)] | probe on {0: 14, 13: 1} out_cpu0 140
+  10.6s isr  37590/s mean  17.0 med   17 [dxgkrnl.sys] | dpc  38740/s mean  0.7 [('nvlddmkm.sys', 3786), ('dxgkrnl.sys', 78)] | probe on {11: 1} out_cpu0 0
+  10.7s isr  36680/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  37910/s mean  0.8 [('nvlddmkm.sys', 3694), ('dxgkrnl.sys', 84)] | probe on {0: 14} out_cpu0 140
+  10.8s isr  36590/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  37830/s mean  0.7 [('nvlddmkm.sys', 3686), ('dxgkrnl.sys', 85)] | probe on {5: 1} out_cpu0 0
+  10.9s isr  37560/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  38680/s mean  0.7 [('nvlddmkm.sys', 3773), ('dxgkrnl.sys', 81)] | probe on {0: 10, 11: 1} out_cpu0 100
+  11.0s isr  37510/s mean  17.0 med   17 [dxgkrnl.sys] | dpc  38630/s mean  0.7 [('nvlddmkm.sys', 3772), ('dxgkrnl.sys', 79)] | probe on {2: 1} out_cpu0 0
+  11.1s isr  37060/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  38140/s mean  0.7 [('nvlddmkm.sys', 3723), ('dxgkrnl.sys', 80)] | probe on {0: 15, 2: 1} out_cpu0 150
+  11.2s isr  36300/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  37500/s mean  0.8 [('nvlddmkm.sys', 3653), ('dxgkrnl.sys', 86)] | probe on {4: 1} out_cpu0 0
+  11.3s isr  36810/s mean  17.1 med   17 [dxgkrnl.sys] | dpc  38040/s mean  0.7 [('nvlddmkm.sys', 3708), ('dxgkrnl.sys', 83)] | probe on {0: 10, 8: 1} out_cpu0 100
+  11.4s isr  39680/s mean  15.8 med   17 [dxgkrnl.sys] | dpc  40830/s mean  0.6 [('nvlddmkm.sys', 3984), ('dxgkrnl.sys', 82)] | probe on {5: 1} out_cpu0 0
+  11.5s isr  36520/s mean  17.2 med   17 [dxgkrnl.sys] | dpc  37640/s mean  0.7 [('nvlddmkm.sys', 3672), ('dxgkrnl.sys', 78)] | probe on {0: 10, 4: 1} out_cpu0 100
+  11.6s isr  37290/s mean  16.9 med   17 [dxgkrnl.sys] | dpc  38450/s mean  0.7 [('nvlddmkm.sys', 3752), ('dxgkrnl.sys', 82)] | probe on {7: 1} out_cpu0 0
+  11.7s isr  29750/s mean  17.3 med   17 [dxgkrnl.sys] | dpc  30880/s mean  0.9 [('nvlddmkm.sys', 3002), ('dxgkrnl.sys', 76)] | probe on {0: 4, 7: 1} out_cpu0 40
+  11.8s isr   1450/s mean  32.1 med   19 [dxgkrnl.sys] | dpc   2710/s mean 11.1 [('nvlddmkm.sys', 204), ('dxgkrnl.sys', 59)] | probe on {23: 1} out_cpu0 0
+  11.9s isr   1380/s mean  34.2 med   19 [dxgkrnl.sys] | dpc   2540/s mean  9.3 [('nvlddmkm.sys', 194), ('dxgkrnl.sys', 51)] | probe on {} out_cpu0 0
+  12.0s isr   2000/s mean  26.0 med   18 [dxgkrnl.sys] | dpc   3430/s mean  8.3 [('nvlddmkm.sys', 254), ('dxgkrnl.sys', 81)] | probe on {21: 1} out_cpu0 0
+  12.1s isr  11150/s mean  14.3 med   14 [dxgkrnl.sys] | dpc  17020/s mean  2.1 [('nvlddmkm.sys', 1151), ('dxgkrnl.sys', 543)] | probe on {2: 1} out_cpu0 0
+  12.2s isr  11210/s mean  14.3 med   14 [dxgkrnl.sys] | dpc  17090/s mean  2.3 [('nvlddmkm.sys', 1153), ('dxgkrnl.sys', 547)] | probe on {9: 1} out_cpu0 0
+  12.3s isr  11220/s mean  14.1 med   14 [dxgkrnl.sys] | dpc  17080/s mean  2.0 [('nvlddmkm.sys', 1155), ('dxgkrnl.sys', 543)] | probe on {1: 1} out_cpu0 0
+  12.4s isr  11260/s mean  13.3 med   13 [dxgkrnl.sys] | dpc  17100/s mean  2.2 [('nvlddmkm.sys', 1154), ('dxgkrnl.sys', 545)] | probe on {13: 1} out_cpu0 0
+  12.5s isr  11010/s mean  15.0 med   14 [dxgkrnl.sys] | dpc  16750/s mean  2.2 [('nvlddmkm.sys', 1135), ('dxgkrnl.sys', 532)] | probe on {4: 1} out_cpu0 0
+  12.6s isr  10890/s mean  15.8 med   15 [dxgkrnl.sys] | dpc  16670/s mean  2.5 [('nvlddmkm.sys', 1128), ('dxgkrnl.sys', 529)] | probe on {8: 1} out_cpu0 0
+  12.7s isr  15650/s mean  15.1 med   14 [dxgkrnl.sys] | dpc  20390/s mean  2.0 [('nvlddmkm.sys', 1591), ('dxgkrnl.sys', 440)] | probe on {0: 8, 13: 1} out_cpu0 80
+  12.8s isr  38850/s mean  13.4 med   12 [dxgkrnl.sys] | dpc  39930/s mean  0.6 [('nvlddmkm.sys', 3902), ('dxgkrnl.sys', 78)] | probe on {8: 1} out_cpu0 0
+  12.9s isr  38880/s mean  12.6 med   12 [dxgkrnl.sys] | dpc  39920/s mean  0.6 [('nvlddmkm.sys', 3900), ('dxgkrnl.sys', 80)] | probe on {0: 15, 9: 1} out_cpu0 150
+  13.0s isr  39410/s mean  12.5 med   12 [dxgkrnl.sys] | dpc  40480/s mean  0.6 [('nvlddmkm.sys', 3957), ('dxgkrnl.sys', 79)] | probe on {} out_cpu0 0
+  13.1s isr  38130/s mean  13.2 med   12 [dxgkrnl.sys] | dpc  39280/s mean  0.7 [('nvlddmkm.sys', 3833), ('dxgkrnl.sys', 85)] | probe on {0: 13, 1: 1} out_cpu0 130
+  13.2s isr  38860/s mean  12.9 med   12 [dxgkrnl.sys] | dpc  39940/s mean  0.6 [('nvlddmkm.sys', 3899), ('dxgkrnl.sys', 82)] | probe on {8: 1} out_cpu0 0
+  13.3s isr  37970/s mean  13.6 med   13 [dxgkrnl.sys] | dpc  39030/s mean  0.7 [('nvlddmkm.sys', 3816), ('dxgkrnl.sys', 76)] | probe on {0: 18, 23: 1} out_cpu0 180
+  13.4s isr  40060/s mean  12.5 med   12 [dxgkrnl.sys] | dpc  41190/s mean  0.6 [('nvlddmkm.sys', 4020), ('dxgkrnl.sys', 81)] | probe on {13: 1} out_cpu0 0
+  13.5s isr  38810/s mean  12.5 med   12 [dxgkrnl.sys] | dpc  39960/s mean  0.7 [('nvlddmkm.sys', 3895), ('dxgkrnl.sys', 85)] | probe on {0: 15, 2: 1} out_cpu0 150
+  13.6s isr  39150/s mean  12.4 med   12 [dxgkrnl.sys] | dpc  40300/s mean  0.6 [('nvlddmkm.sys', 3934), ('dxgkrnl.sys', 85)] | probe on {4: 1} out_cpu0 0
+  13.7s isr  38990/s mean  12.5 med   12 [dxgkrnl.sys] | dpc  40130/s mean  0.6 [('nvlddmkm.sys', 3922), ('dxgkrnl.sys', 81)] | probe on {0: 10, 5: 1} out_cpu0 100
+  13.8s isr  39020/s mean  12.5 med   12 [dxgkrnl.sys] | dpc  40150/s mean  0.6 [('nvlddmkm.sys', 3924), ('dxgkrnl.sys', 79)] | probe on {9: 1} out_cpu0 0
+  13.9s isr  39160/s mean  12.4 med   12 [dxgkrnl.sys] | dpc  40240/s mean  0.6 [('nvlddmkm.sys', 3933), ('dxgkrnl.sys', 80)] | probe on {0: 10, 8: 1} out_cpu0 100
+  14.0s isr  39170/s mean  12.4 med   12 [dxgkrnl.sys] | dpc  40340/s mean  0.6 [('nvlddmkm.sys', 3940), ('dxgkrnl.sys', 80)] | probe on {8: 1} out_cpu0 0
+  14.1s isr  38630/s mean  12.5 med   12 [dxgkrnl.sys] | dpc  39780/s mean  0.7 [('nvlddmkm.sys', 3881), ('dxgkrnl.sys', 85)] | probe on {0: 14, 15: 1} out_cpu0 140
+  14.2s isr  39110/s mean  12.5 med   12 [dxgkrnl.sys] | dpc  40170/s mean  0.6 [('nvlddmkm.sys', 3927), ('dxgkrnl.sys', 79)] | probe on {} out_cpu0 0
+  14.3s isr  36680/s mean  13.1 med   12 [dxgkrnl.sys] | dpc  37820/s mean  0.8 [('nvlddmkm.sys', 3687), ('dxgkrnl.sys', 83)] | probe on {0: 14, 5: 1} out_cpu0 150
+  14.4s isr    760/s mean  26.4 med   29 [dxgkrnl.sys] | dpc   1500/s mean 17.3 [('nvlddmkm.sys', 124), ('dxgkrnl.sys', 17)] | probe on {23: 1} out_cpu0 0
+  14.5s isr    850/s mean  23.4 med   26 [dxgkrnl.sys] | dpc   1740/s mean 14.5 [('nvlddmkm.sys', 145), ('dxgkrnl.sys', 22)] | probe on {13: 1} out_cpu0 0
+  14.6s isr    860/s mean  23.4 med   24 [dxgkrnl.sys] | dpc   1740/s mean 16.4 [('nvlddmkm.sys', 144), ('dxgkrnl.sys', 23)] | probe on {13: 1} out_cpu0 0
+  14.7s isr    770/s mean  25.5 med   27 [dxgkrnl.sys] | dpc   1610/s mean 15.9 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 18)] | probe on {2: 1} out_cpu0 0
+  14.8s isr    790/s mean  24.0 med   26 [dxgkrnl.sys] | dpc   1620/s mean 14.4 [('nvlddmkm.sys', 136), ('dxgkrnl.sys', 17)] | probe on {10: 1} out_cpu0 0
+  14.9s isr    770/s mean  26.6 med   28 [dxgkrnl.sys] | dpc   1560/s mean 15.6 [('nvlddmkm.sys', 130), ('dxgkrnl.sys', 18)] | probe on {20: 1} out_cpu0 0
+  15.0s isr    890/s mean  25.6 med   26 [dxgkrnl.sys] | dpc   1800/s mean 16.4 [('nvlddmkm.sys', 145), ('dxgkrnl.sys', 25)] | probe on {8: 1} out_cpu0 0
+  15.1s isr    800/s mean  26.4 med   27 [dxgkrnl.sys] | dpc   1620/s mean 14.3 [('nvlddmkm.sys', 136), ('dxgkrnl.sys', 19)] | probe on {19: 1} out_cpu0 0
+  15.2s isr    890/s mean  22.6 med   24 [dxgkrnl.sys] | dpc   1760/s mean 15.5 [('nvlddmkm.sys', 140), ('dxgkrnl.sys', 19)] | probe on {3: 1} out_cpu0 0
+  15.3s isr    770/s mean  29.6 med   33 [dxgkrnl.sys] | dpc   1610/s mean 16.7 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 17)] | probe on {3: 1} out_cpu0 0
+  15.4s isr    740/s mean  27.9 med   32 [dxgkrnl.sys] | dpc   1480/s mean 15.4 [('nvlddmkm.sys', 120), ('dxgkrnl.sys', 17)] | probe on {} out_cpu0 0
+  15.5s isr    860/s mean  29.2 med   32 [dxgkrnl.sys] | dpc   1770/s mean 16.9 [('nvlddmkm.sys', 143), ('dxgkrnl.sys', 23)] | probe on {1: 1} out_cpu0 0
+  15.6s isr    850/s mean  29.3 med   33 [dxgkrnl.sys] | dpc   1760/s mean 17.8 [('nvlddmkm.sys', 145), ('dxgkrnl.sys', 24)] | probe on {10: 1} out_cpu0 0
+  15.7s isr    840/s mean  27.6 med   32 [dxgkrnl.sys] | dpc   1620/s mean 16.1 [('nvlddmkm.sys', 130), ('dxgkrnl.sys', 18)] | probe on {3: 1} out_cpu0 0
+  15.8s isr    760/s mean  30.6 med   34 [dxgkrnl.sys] | dpc   1590/s mean 17.8 [('nvlddmkm.sys', 130), ('dxgkrnl.sys', 18)] | probe on {3: 1} out_cpu0 0
+  15.9s isr    770/s mean  30.3 med   33 [dxgkrnl.sys] | dpc   1590/s mean 18.2 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 16)] | probe on {5: 1} out_cpu0 0
+  16.0s isr    790/s mean  31.3 med   34 [dxgkrnl.sys] | dpc   1600/s mean 19.5 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 19)] | probe on {11: 1} out_cpu0 0
+  16.1s isr    910/s mean  31.4 med   35 [dxgkrnl.sys] | dpc   1800/s mean 22.7 [('nvlddmkm.sys', 147), ('dxgkrnl.sys', 26)] | probe on {7: 1} out_cpu0 0
+  16.2s isr    820/s mean  30.4 med   35 [dxgkrnl.sys] | dpc   1650/s mean 19.9 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 18)] | probe on {3: 1} out_cpu0 0
+  16.3s isr    890/s mean  29.1 med   32 [dxgkrnl.sys] | dpc   1810/s mean 18.5 [('nvlddmkm.sys', 149), ('dxgkrnl.sys', 25)] | probe on {3: 1} out_cpu0 0
+  16.4s isr    760/s mean  28.5 med   34 [dxgkrnl.sys] | dpc   1510/s mean 17.8 [('nvlddmkm.sys', 122), ('dxgkrnl.sys', 17)] | probe on {5: 1} out_cpu0 0
+  16.5s isr   1390/s mean  27.9 med   26 [dxgkrnl.sys] | dpc   2770/s mean 20.3 [('nvlddmkm.sys', 206), ('dxgkrnl.sys', 61)] | probe on {4: 1} out_cpu0 0
+  16.6s isr    820/s mean  30.2 med   34 [dxgkrnl.sys] | dpc   1710/s mean 20.8 [('nvlddmkm.sys', 140), ('dxgkrnl.sys', 22)] | probe on {} out_cpu0 0
+  16.7s isr    760/s mean  31.3 med   34 [dxgkrnl.sys] | dpc   1580/s mean 19.8 [('nvlddmkm.sys', 130), ('dxgkrnl.sys', 18)] | probe on {11: 1} out_cpu0 0
+  16.8s isr    800/s mean  30.6 med   34 [dxgkrnl.sys] | dpc   1630/s mean 19.4 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 18)] | probe on {8: 1} out_cpu0 0
+  16.9s isr   2210/s mean  12.1 med    0 [dxgkrnl.sys] | dpc   3500/s mean 13.0 [('nvlddmkm.sys', 138), ('stornvme.sys', 60)] | probe on {7: 1} out_cpu0 0
+  17.0s isr   5130/s mean   4.9 med    0 [vmbusr.sys] | dpc   6030/s mean  8.1 [('vmbusr.sys', 355), ('nvlddmkm.sys', 131)] | probe on {22: 1} out_cpu0 0
+  17.1s isr   1350/s mean  19.1 med   22 [dxgkrnl.sys] | dpc   2190/s mean 16.0 [('nvlddmkm.sys', 139), ('vmbusr.sys', 46)] | probe on {3: 1} out_cpu0 0
+  17.2s isr   2570/s mean  11.7 med    1 [storport.sys] | dpc   4010/s mean 13.1 [('nvlddmkm.sys', 139), ('stornvme.sys', 71)] | probe on {7: 1} out_cpu0 0
+  17.3s isr   5770/s mean   6.5 med    0 [ntoskrnl.exe] | dpc   7070/s mean 10.1 [('winhvr.sys', 256), ('vmbusr.sys', 210)] | probe on {11: 1} out_cpu0 0
+  17.4s isr   1670/s mean  19.9 med   12 [dxgkrnl.sys] | dpc   2540/s mean 15.6 [('nvlddmkm.sys', 133), ('winhvr.sys', 67)] | probe on {18: 1} out_cpu0 0
+  17.5s isr    840/s mean  39.3 med   46 [dxgkrnl.sys] | dpc   1690/s mean 23.6 [('nvlddmkm.sys', 138), ('dxgkrnl.sys', 18)] | probe on {6: 1} out_cpu0 0
+  17.6s isr   2100/s mean  26.5 med   27 [dxgkrnl.sys] | dpc   3690/s mean 16.6 [('nvlddmkm.sys', 224), ('dxgkrnl.sys', 103)] | probe on {8: 1} out_cpu0 0
+  17.7s isr   2090/s mean  20.7 med   23 [dxgkrnl.sys] | dpc   3150/s mean 14.7 [('nvlddmkm.sys', 167), ('winhvr.sys', 78)] | probe on {13: 1} out_cpu0 0
+  17.8s isr   4400/s mean  15.3 med    1 [dxgkrnl.sys] | dpc   6000/s mean 14.8 [('nvlddmkm.sys', 238), ('dxgkrnl.sys', 118)] | probe on {} out_cpu0 0
+  17.9s isr   1490/s mean  19.5 med   20 [dxgkrnl.sys] | dpc   2810/s mean 12.2 [('nvlddmkm.sys', 198), ('dxgkrnl.sys', 64)] | probe on {8: 1} out_cpu0 0
+  18.0s isr    830/s mean  22.0 med   24 [dxgkrnl.sys] | dpc   1750/s mean 12.3 [('nvlddmkm.sys', 142), ('dxgkrnl.sys', 24)] | probe on {5: 1} out_cpu0 0
+  18.1s isr    830/s mean  22.1 med   24 [dxgkrnl.sys] | dpc   1690/s mean 11.9 [('nvlddmkm.sys', 141), ('dxgkrnl.sys', 20)] | probe on {11: 1} out_cpu0 0
+  18.2s isr    780/s mean  22.3 med   24 [dxgkrnl.sys] | dpc   1600/s mean 12.6 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 19)] | probe on {10: 1} out_cpu0 0
+  18.3s isr    860/s mean  21.8 med   24 [dxgkrnl.sys] | dpc   1780/s mean 12.2 [('nvlddmkm.sys', 147), ('dxgkrnl.sys', 24)] | probe on {11: 1} out_cpu0 0
+  18.4s isr    770/s mean  24.8 med   26 [dxgkrnl.sys] | dpc   1540/s mean 15.2 [('nvlddmkm.sys', 127), ('dxgkrnl.sys', 16)] | probe on {11: 1} out_cpu0 0
+  18.5s isr    820/s mean  22.8 med   25 [dxgkrnl.sys] | dpc   1650/s mean 14.1 [('nvlddmkm.sys', 137), ('dxgkrnl.sys', 20)] | probe on {20: 1} out_cpu0 0
+  18.6s isr    850/s mean  22.1 med   24 [dxgkrnl.sys] | dpc   1780/s mean 12.5 [('nvlddmkm.sys', 146), ('dxgkrnl.sys', 23)] | probe on {5: 1} out_cpu0 0
+  18.7s isr    840/s mean  21.5 med   24 [dxgkrnl.sys] | dpc   1660/s mean 12.9 [('nvlddmkm.sys', 133), ('dxgkrnl.sys', 18)] | probe on {1: 1} out_cpu0 0
+  18.8s isr    770/s mean  22.2 med   24 [dxgkrnl.sys] | dpc   1580/s mean 13.4 [('nvlddmkm.sys', 131), ('dxgkrnl.sys', 19)] | probe on {19: 1} out_cpu0 0
+  18.9s isr    890/s mean  21.6 med   25 [dxgkrnl.sys] | dpc   1800/s mean 13.4 [('nvlddmkm.sys', 146), ('dxgkrnl.sys', 23)] | probe on {} out_cpu0 0
+  19.0s isr    800/s mean  21.9 med   24 [dxgkrnl.sys] | dpc   1660/s mean 11.7 [('nvlddmkm.sys', 137), ('dxgkrnl.sys', 22)] | probe on {13: 1} out_cpu0 0
+  19.1s isr    850/s mean  21.9 med   24 [dxgkrnl.sys] | dpc   1770/s mean 11.5 [('nvlddmkm.sys', 146), ('dxgkrnl.sys', 21)] | probe on {11: 1} out_cpu0 0
+  19.2s isr    840/s mean  21.5 med   24 [dxgkrnl.sys] | dpc   1690/s mean 12.0 [('nvlddmkm.sys', 134), ('dxgkrnl.sys', 20)] | probe on {9: 1} out_cpu0 0
+  19.3s isr    760/s mean  22.7 med   24 [dxgkrnl.sys] | dpc   1600/s mean 11.7 [('nvlddmkm.sys', 135), ('dxgkrnl.sys', 18)] | probe on {5: 1} out_cpu0 0
+  19.4s isr  39420/s mean  14.2 med   15 [dxgkrnl.sys] | dpc   5630/s mean  8.3 [('nvlddmkm.sys', 319), ('dxgkrnl.sys', 228)] | probe on {2: 5, 9: 1} out_cpu0 0
+  19.5s isr  45950/s mean  15.0 med   15 [dxgkrnl.sys] | dpc   6750/s mean  6.1 [('nvlddmkm.sys', 369), ('dxgkrnl.sys', 287)] | probe on {5: 1, 2: 1} out_cpu0 0
+  19.6s isr  42110/s mean  16.5 med   17 [dxgkrnl.sys] | dpc   6700/s mean 10.1 [('nvlddmkm.sys', 371), ('dxgkrnl.sys', 288)] | probe on {2: 13, 4: 1} out_cpu0 0
+  19.7s isr  44370/s mean  15.7 med   16 [dxgkrnl.sys] | dpc   6840/s mean 12.0 [('nvlddmkm.sys', 373), ('dxgkrnl.sys', 292)] | probe on {4: 1} out_cpu0 0
+  19.8s isr  42930/s mean  16.3 med   17 [dxgkrnl.sys] | dpc   6590/s mean 10.2 [('nvlddmkm.sys', 363), ('dxgkrnl.sys', 285)] | probe on {2: 10, 4: 1} out_cpu0 0
+  19.9s isr  44420/s mean  15.8 med   16 [dxgkrnl.sys] | dpc   6620/s mean  7.2 [('nvlddmkm.sys', 360), ('dxgkrnl.sys', 287)] | probe on {4: 1} out_cpu0 0
+  20.0s isr  42440/s mean  16.3 med   17 [dxgkrnl.sys] | dpc   6780/s mean  8.4 [('nvlddmkm.sys', 373), ('dxgkrnl.sys', 292)] | probe on {2: 10, 4: 1} out_cpu0 0
+  20.1s isr  43130/s mean  16.2 med   17 [dxgkrnl.sys] | dpc   6600/s mean 11.8 [('nvlddmkm.sys', 364), ('dxgkrnl.sys', 283)] | probe on {} out_cpu0 0
+  20.2s isr  42950/s mean  16.0 med   17 [dxgkrnl.sys] | dpc   6620/s mean 12.7 [('nvlddmkm.sys', 365), ('dxgkrnl.sys', 287)] | probe on {2: 10, 0: 1} out_cpu0 10
+  20.3s isr  43390/s mean  15.9 med   16 [dxgkrnl.sys] | dpc   6830/s mean 12.0 [('nvlddmkm.sys', 379), ('dxgkrnl.sys', 291)] | probe on {23: 1} out_cpu0 0
+  20.4s isr  42680/s mean  15.5 med   16 [dxgkrnl.sys] | dpc   6400/s mean  9.4 [('nvlddmkm.sys', 354), ('dxgkrnl.sys', 271)] | probe on {2: 15, 4: 1} out_cpu0 0
+  20.5s isr  45730/s mean  14.7 med   15 [dxgkrnl.sys] | dpc   6420/s mean  8.7 [('nvlddmkm.sys', 359), ('dxgkrnl.sys', 271)] | probe on {6: 1} out_cpu0 0
+  20.6s isr  49790/s mean  14.2 med   15 [dxgkrnl.sys] | dpc   6550/s mean  7.5 [('nvlddmkm.sys', 354), ('dxgkrnl.sys', 285)] | probe on {2: 10, 5: 1} out_cpu0 0
+  20.7s isr  49700/s mean  14.3 med   15 [dxgkrnl.sys] | dpc   6760/s mean  9.3 [('nvlddmkm.sys', 373), ('dxgkrnl.sys', 290)] | probe on {10: 1} out_cpu0 0
+  20.8s isr  48790/s mean  14.5 med   15 [dxgkrnl.sys] | dpc   6750/s mean  9.8 [('nvlddmkm.sys', 371), ('dxgkrnl.sys', 288)] | probe on {2: 15, 22: 1} out_cpu0 0
+  20.9s isr  49880/s mean  14.4 med   15 [dxgkrnl.sys] | dpc   6570/s mean  7.3 [('nvlddmkm.sys', 357), ('dxgkrnl.sys', 288)] | probe on {4: 1} out_cpu0 0
+  21.0s isr  49850/s mean  14.3 med   15 [dxgkrnl.sys] | dpc   6760/s mean  8.6 [('nvlddmkm.sys', 372), ('dxgkrnl.sys', 286)] | probe on {2: 10, 7: 1} out_cpu0 0
+  21.1s isr  49090/s mean  14.5 med   15 [dxgkrnl.sys] | dpc   6610/s mean  8.1 [('nvlddmkm.sys', 361), ('dxgkrnl.sys', 288)] | probe on {1: 1} out_cpu0 0
+  21.2s isr  47660/s mean  15.2 med   15 [dxgkrnl.sys] | dpc   6480/s mean 10.4 [('nvlddmkm.sys', 360), ('dxgkrnl.sys', 273)] | probe on {2: 10, 4: 1} out_cpu0 0
+  21.3s isr  43240/s mean  17.2 med   19 [dxgkrnl.sys] | dpc   5380/s mean 18.4 [('nvlddmkm.sys', 303), ('dxgkrnl.sys', 223)] | probe on {} out_cpu0 0
+  21.4s isr  43930/s mean  17.1 med   19 [dxgkrnl.sys] | dpc   5500/s mean 15.7 [('nvlddmkm.sys', 308), ('dxgkrnl.sys', 224)] | probe on {2: 12, 4: 1} out_cpu0 0
+  21.5s isr  42320/s mean  17.4 med   19 [dxgkrnl.sys] | dpc   5400/s mean 15.8 [('nvlddmkm.sys', 304), ('dxgkrnl.sys', 220)] | probe on {4: 1} out_cpu0 0
+  21.6s isr  42410/s mean  17.3 med   19 [dxgkrnl.sys] | dpc   5350/s mean 13.5 [('nvlddmkm.sys', 299), ('dxgkrnl.sys', 220)] | probe on {2: 10, 4: 1} out_cpu0 0
+  21.7s isr  42230/s mean  17.7 med   19 [dxgkrnl.sys] | dpc   5470/s mean 15.5 [('nvlddmkm.sys', 312), ('dxgkrnl.sys', 226)] | probe on {8: 1} out_cpu0 0
+  21.8s isr  42810/s mean  17.3 med   19 [dxgkrnl.sys] | dpc   5520/s mean 17.3 [('nvlddmkm.sys', 309), ('dxgkrnl.sys', 226)] | probe on {2: 9, 8: 1} out_cpu0 0
+  21.9s isr  43480/s mean  17.6 med   19 [dxgkrnl.sys] | dpc   5450/s mean 16.3 [('nvlddmkm.sys', 309), ('dxgkrnl.sys', 225)] | probe on {3: 1} out_cpu0 0
+  22.0s isr  43720/s mean  17.2 med   19 [dxgkrnl.sys] | dpc   5390/s mean 11.0 [('nvlddmkm.sys', 299), ('dxgkrnl.sys', 225)] | probe on {2: 10, 10: 1} out_cpu0 0
+  22.1s isr  42880/s mean  17.6 med   19 [dxgkrnl.sys] | dpc   5520/s mean 15.0 [('nvlddmkm.sys', 313), ('dxgkrnl.sys', 226)] | probe on {7: 1} out_cpu0 0
+  22.2s isr  42180/s mean  17.8 med   19 [dxgkrnl.sys] | dpc   5610/s mean 14.9 [('nvlddmkm.sys', 314), ('dxgkrnl.sys', 232)] | probe on {2: 10, 7: 1} out_cpu0 0
+  22.3s isr  41390/s mean  17.6 med   19 [dxgkrnl.sys] | dpc   5430/s mean 14.8 [('nvlddmkm.sys', 306), ('dxgkrnl.sys', 224)] | probe on {22: 1} out_cpu0 0
+  22.4s isr  13400/s mean  18.6 med   19 [dxgkrnl.sys] | dpc   3260/s mean 15.2 [('nvlddmkm.sys', 207), ('dxgkrnl.sys', 104)] | probe on {2: 9, 5: 1} out_cpu0 0
+  22.5s isr   1450/s mean  33.9 med   20 [dxgkrnl.sys] | dpc   2540/s mean  9.5 [('nvlddmkm.sys', 191), ('dxgkrnl.sys', 54)] | probe on {2: 1} out_cpu0 0
+  22.6s isr   1960/s mean  29.2 med   19 [dxgkrnl.sys] | dpc   3360/s mean  9.8 [('nvlddmkm.sys', 252), ('dxgkrnl.sys', 77)] | probe on {7: 1, 2: 1} out_cpu0 0
+  22.7s isr  12030/s mean  14.9 med   14 [dxgkrnl.sys] | dpc  18200/s mean  2.4 [('nvlddmkm.sys', 1227), ('dxgkrnl.sys', 584)] | probe on {14: 1, 2: 1} out_cpu0 0
+  22.8s isr  12100/s mean  14.8 med   14 [dxgkrnl.sys] | dpc  18240/s mean  2.4 [('nvlddmkm.sys', 1228), ('dxgkrnl.sys', 586)] | probe on {1: 1} out_cpu0 0
+  22.9s isr  12050/s mean  14.9 med   14 [dxgkrnl.sys] | dpc  18200/s mean  2.4 [('nvlddmkm.sys', 1226), ('dxgkrnl.sys', 585)] | probe on {8: 1} out_cpu0 0
+  23.0s isr  11840/s mean  16.6 med   16 [dxgkrnl.sys] | dpc  18000/s mean  2.6 [('nvlddmkm.sys', 1211), ('dxgkrnl.sys', 578)] | probe on {11: 2, 23: 1} out_cpu0 0
+  23.1s isr  11880/s mean  16.0 med   16 [dxgkrnl.sys] | dpc  17930/s mean  2.6 [('nvlddmkm.sys', 1204), ('dxgkrnl.sys', 579)] | probe on {0: 1} out_cpu0 10
+  23.2s isr  11960/s mean  16.0 med   16 [dxgkrnl.sys] | dpc  18000/s mean  2.6 [('nvlddmkm.sys', 1211), ('dxgkrnl.sys', 580)] | probe on {6: 1} out_cpu0 0
+  23.3s isr  11810/s mean  16.7 med   16 [dxgkrnl.sys] | dpc  17920/s mean  2.6 [('nvlddmkm.sys', 1208), ('dxgkrnl.sys', 574)] | probe on {13: 1} out_cpu0 0
+  23.4s isr  31970/s mean  15.6 med   16 [dxgkrnl.sys] | dpc   9990/s mean  5.3 [('nvlddmkm.sys', 618), ('dxgkrnl.sys', 368)] | probe on {2: 5, 7: 1} out_cpu0 0
+  23.5s isr  43410/s mean  15.8 med   16 [dxgkrnl.sys] | dpc   6770/s mean 10.7 [('nvlddmkm.sys', 378), ('dxgkrnl.sys', 282)] | probe on {19: 1} out_cpu0 0
+  23.6s isr  38930/s mean  16.9 med   17 [dxgkrnl.sys] | dpc   6430/s mean 10.0 [('nvlddmkm.sys', 363), ('dxgkrnl.sys', 267)] | probe on {2: 23, 14: 1} out_cpu0 0
+  23.7s isr  43330/s mean  16.3 med   17 [dxgkrnl.sys] | dpc   6770/s mean 12.4 [('nvlddmkm.sys', 378), ('dxgkrnl.sys', 288)] | probe on {4: 1} out_cpu0 0
+  23.8s isr  46730/s mean  15.1 med   15 [dxgkrnl.sys] | dpc   6720/s mean  7.0 [('nvlddmkm.sys', 364), ('dxgkrnl.sys', 293)] | probe on {2: 14} out_cpu0 0
+  23.9s isr  49280/s mean  14.4 med   15 [dxgkrnl.sys] | dpc   6940/s mean 11.2 [('nvlddmkm.sys', 388), ('dxgkrnl.sys', 294)] | probe on {4: 1} out_cpu0 0
+  24.0s isr  49180/s mean  14.3 med   15 [dxgkrnl.sys] | dpc   6920/s mean 10.1 [('nvlddmkm.sys', 386), ('dxgkrnl.sys', 290)] | probe on {2: 17, 9: 1} out_cpu0 0
+  24.1s isr  48180/s mean  14.6 med   15 [dxgkrnl.sys] | dpc   6890/s mean  7.7 [('nvlddmkm.sys', 379), ('dxgkrnl.sys', 297)] | probe on {3: 1} out_cpu0 0
+  24.2s isr  48800/s mean  14.4 med   15 [dxgkrnl.sys] | dpc   6860/s mean  9.2 [('nvlddmkm.sys', 378), ('dxgkrnl.sys', 292)] | probe on {2: 13, 7: 1} out_cpu0 0
+  24.3s isr  48450/s mean  14.4 med   15 [dxgkrnl.sys] | dpc   6960/s mean  8.8 [('nvlddmkm.sys', 385), ('dxgkrnl.sys', 297)] | probe on {3: 1} out_cpu0 0
+  24.4s isr  48540/s mean  14.2 med   15 [dxgkrnl.sys] | dpc   6700/s mean  6.6 [('nvlddmkm.sys', 365), ('dxgkrnl.sys', 286)] | probe on {2: 14, 20: 1} out_cpu0 0
+  24.5s isr  47650/s mean  14.6 med   15 [dxgkrnl.sys] | dpc   6880/s mean  8.9 [('nvlddmkm.sys', 382), ('dxgkrnl.sys', 294)] | probe on {20: 1} out_cpu0 0
+  24.6s isr  49060/s mean  14.3 med   15 [dxgkrnl.sys] | dpc   7030/s mean 10.0 [('nvlddmkm.sys', 393), ('dxgkrnl.sys', 293)] | probe on {2: 14, 5: 1} out_cpu0 0
+  24.7s isr  48580/s mean  14.5 med   15 [dxgkrnl.sys] | dpc   6740/s mean  7.8 [('nvlddmkm.sys', 370), ('dxgkrnl.sys', 294)] | probe on {5: 1} out_cpu0 0
+  24.8s isr  48060/s mean  14.6 med   15 [dxgkrnl.sys] | dpc   6810/s mean  7.6 [('nvlddmkm.sys', 375), ('dxgkrnl.sys', 288)] | probe on {2: 14, 22: 1} out_cpu0 0
+  24.9s isr  48310/s mean  14.6 med   15 [dxgkrnl.sys] | dpc   6690/s mean  6.0 [('nvlddmkm.sys', 366), ('dxgkrnl.sys', 292)] | probe on {} out_cpu0 0
+  25.0s isr  19890/s mean  14.4 med   15 [dxgkrnl.sys] | dpc   5340/s mean  9.3 [('nvlddmkm.sys', 338), ('dxgkrnl.sys', 185)] | probe on {11: 81, 2: 22} out_cpu0 220
+  25.1s isr    760/s mean  22.4 med   24 [dxgkrnl.sys] | dpc   1650/s mean 12.8 [('nvlddmkm.sys', 136), ('dxgkrnl.sys', 18)] | probe on {} out_cpu0 0
+perf events: 0
+

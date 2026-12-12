@@ -13,6 +13,7 @@ in `docs/LAB-NOTEBOOK.md`.
 | `concur_check.cpp` | E15c-diag | Does work in a second stream (or a second context) run beside the first stream's? On the GPU's clock | about 15 s |
 | `enqueue_cost.cpp` | E15c-diag | What queuing each kind of GPU operation, and each kind of layer, costs the CPU | about 1 s |
 | `who_wakes.cpp` | E15c-diag | Which threads on the PC run for each kind of GPU work (the system's process list), with per-LP interrupts and DPCs. Prints only Windows' own process names | about 30 s |
+| `wait_anatomy.cpp` | E15c-hags | One GPU-side wait or write through the command queue taken apart: answer time against the delay before the CPU writes (W1), operations that never block (W2), trains timed step by step by a watcher thread (W3), a polling kernel for reference; LP 0's interrupts and DPCs per operation | about 20 s |
 
 `probe_common.h` holds what the newer probes share (driver loading, timing,
 topology, NVML). `e15a.cpp` still has its own copies.
@@ -25,7 +26,16 @@ sh build.sh                     # any C++20 compiler; on Windows, llvm-mingw cla
 ./build/e15c.exe > out.jsonl
 ./build/e15c_diag.exe --only-b --cells mg,hf --tokens 200 > out.jsonl   # see the top of e15c_diag.cpp
 python tools/e15c_diag_tables.py   # the E15c-diag tables, from results/E15c-diag/final-*
+python tools/hags_compare.py        # E15c-diag (HAGS off) beside E15c-hags (HAGS on)
+./build/wait_anatomy.exe > out.jsonl
 ```
+
+The kernel trace (E15c-trace) needs an elevated PowerShell and the Windows
+Performance Toolkit: `tools/admin_trace.ps1` (HAGS off) and
+`tools/admin_trace_hags.ps1` (HAGS on) write the trace outside the
+repository, because it names every process on the PC. `tools/admin_trace/*.py`
+read xperf's text dump of it (`xperf -i trace.etl -o dump.txt -a dumper -range
+T1 T2`, times in microseconds); their output is in `results/E15c-trace/`.
 
 It needs a CPU with AVX2 and, for the GPU half, an NVIDIA driver. Nothing else:
 the probe loads the driver itself (`nvcuda.dll` / `libcuda.so.1`) and carries

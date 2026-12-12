@@ -1,0 +1,1 @@
+T-DCStart: thread 1660, process System, base priority 16, start module dxgmms2.sys

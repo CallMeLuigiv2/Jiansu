@@ -1,0 +1,14 @@
+window 46.9-48.7s  gpu interrupts on CPU0 26,831/s  readies of 1660 from a DPC on CPU0 25,571/s  chains 46025
+  isr_end_to_ready       median   3.0 us  p10    3  p90    5
+  ready_to_run           median   4.0 us  p10    3  p90    5
+  run                    median   9.0 us  p10    8  p90   13
+  run_end_to_next_isr_end median  19.0 us  p10   18  p90   21
+  period                 median  35.0 us  p10   34  p90   45
+  isr_dur                median  15.0 us  p10   14  p90   17
+window 52.0-53.4s  gpu interrupts on CPU0 31,194/s  readies of 1660 from a DPC on CPU0 1,119/s  chains 1561
+  isr_end_to_ready       median   5.0 us  p10    2  p90   22
+  ready_to_run           median   5.0 us  p10    4  p90    6
+  run                    median   8.0 us  p10    6  p90   20
+  run_end_to_next_isr_end median  25.0 us  p10   17  p90   30
+  period                 median  44.0 us  p10   33  p90   74
+  isr_dur                median  13.0 us  p10    4  p90   19

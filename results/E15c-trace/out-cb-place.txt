@@ -1,0 +1,100 @@
+window 59.22-78.17 s; our process: 31 threads ran; workers (pinned): 10 on LPs [4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+  our other threads (switch-ins, LPs used), busiest 14: [(9579, 22), (9386, 23), (2505, 20), (1635, 19), (1584, 19), (1554, 17), (1507, 17), (1444, 17), (1437, 15), (1384, 18), (1369, 17), (1311, 16), (1264, 19), (1251, 17)]
+callback tid 48104: ideal LP at its switch-outs {11: 5305}; wake-ups placed 4624
+wake-ups with an LP idle at ready time: 3605, of them ran on an idle LP: 3542; ran on an idle LP in all: 3552 (76.8 %)
+preemptions: 1058, of them with no LP idle at ready time: 996
+ready events (AdjustReason, AdjustIncrement): [(('Unwait', '1'), 4620), (('Unwait', '0'), 3), (('None', '0'), 1)]
+callback priority at switch-in, by kind: [(('idle LP', 8), 56), (('idle LP', 9), 3496), (('it had blocked', 8), 5), (('it had blocked', 9), 9), (('preempted', 8), 7), (('preempted', 9), 1051)]
+by idle LPs at ready time, kind, landing LP, what it displaced:
+   3516 (76.0%)  an LP idle  idle LP         on other LP             displacing idle              ready->run median 7 us p90 8
+    521 (11.3%)  no LP idle  preempted       on other LP             displacing our worker        ready->run median 5 us p90 6
+    195 ( 4.2%)  no LP idle  preempted       on other LP             displacing other process     ready->run median 6 us p90 7
+    150 ( 3.2%)  no LP idle  preempted       on ideal LP             displacing other process     ready->run median 6 us p90 7
+    108 ( 2.3%)  no LP idle  preempted       on other LP             displacing System            ready->run median 5 us p90 6
+     50 ( 1.1%)  an LP idle  preempted       on other LP             displacing our worker        ready->run median 5 us p90 6
+     26 ( 0.6%)  an LP idle  idle LP         on ideal LP             displacing idle              ready->run median 8 us p90 10
+     11 ( 0.2%)  no LP idle  preempted       on other LP             displacing our other thread  ready->run median 5 us p90 6
+     10 ( 0.2%)  no LP idle  idle LP         on other LP             displacing idle              ready->run median 7 us p90 9
+      9 ( 0.2%)  no LP idle  preempted       on ideal's SMT sibling  displacing our worker        ready->run median 6 us p90 7
+      8 ( 0.2%)  no LP idle  it had blocked  on other LP             displacing other process     ready->run median 2 us p90 34
+      6 ( 0.1%)  an LP idle  preempted       on other LP             displacing System            ready->run median 6 us p90 7
+      3 ( 0.1%)  an LP idle  preempted       on other LP             displacing other process     ready->run median 7 us p90 9
+      3 ( 0.1%)  no LP idle  it had blocked  on other LP             displacing our other thread  ready->run median 7 us p90 8
+      2 ( 0.0%)  no LP idle  it had blocked  on other LP             displacing System            ready->run median 5 us p90 5
+      2 ( 0.0%)  an LP idle  preempted       on other LP             displacing our other thread  ready->run median 6 us p90 6
+      2 ( 0.0%)  no LP idle  preempted       on ideal LP             displacing System            ready->run median 6 us p90 6
+      1 ( 0.0%)  an LP idle  it had blocked  on other LP             displacing other process     ready->run median 3 us p90 3
+landing LP by kind (top 14): [(('idle LP', 19), 914), (('idle LP', 17), 790), (('idle LP', 15), 575), (('preempted', 8), 572), (('idle LP', 13), 381), (('preempted', 9), 324), (('idle LP', 21), 275), (('idle LP', 23), 166), (('preempted', 11), 153), (('idle LP', 5), 105), (('idle LP', 9), 102), (('idle LP', 7), 101), (('idle LP', 0), 69), (('idle LP', 1), 44)]
+preemptions: (callback pri, displaced pri, displaced class): [((9, 8, 'our worker'), 580), ((9, 6, 'other process'), 262), ((9, 0, 'System'), 104), ((9, 7, 'other process'), 71), ((9, 8, 'our other thread'), 12), ((9, 8, 'other process'), 11), ((9, 7, 'System'), 10), ((8, 6, 'other process'), 3)]
+preemptions although an LP was idle at ready time (idle LPs, landing): [((1, 'ideal LP'), 1), ((1, 'other LP'), 52), ((2, 'other LP'), 9)]
+no LP idle at ready time: (ideal LP's thread at ready time, kind, landing LP), top 14:
+    410  ('our other thread pri 8', 'preempted', 8)
+    248  ('our other thread pri 8', 'preempted', 9)
+    119  ('other process pri 6', 'preempted', 11)
+     68  ('other process pri 8', 'preempted', 8)
+     39  ('other process pri 8', 'preempted', 9)
+     31  ('other process pri 7', 'preempted', 11)
+     16  ('System pri 8', 'preempted', 8)
+      9  ('other process pri 15', 'preempted', 8)
+      8  ('other process pri 9', 'preempted', 8)
+      8  ('our other thread pri 9', 'preempted', 8)
+      7  ('our other thread pri 8', 'preempted', 10)
+      7  ('other process pri 7', 'preempted', 9)
+      6  ('our other thread pri 9', 'preempted', 9)
+      4  ('other process pri 9', 'preempted', 9)
+no LP idle, preempted: (priority of the ideal LP's thread at ready time, landing LP), top 10: [((8, 8), 494), ((8, 9), 289), ((6, 11), 119), ((7, 11), 33), ((9, 8), 16), ((7, 9), 11), ((9, 9), 10), ((15, 8), 9), ((8, 10), 8), ((14, 8), 1)]
+no LP idle, preempted: (priority, class) displaced on each landing LP (top 5 LPs):
+  LP 8: 522  [((8, 'other process'), 1), ((8, 'our worker'), 521)]
+  LP 9: 313  [((0, 'System'), 99), ((6, 'other process'), 136), ((7, 'System'), 8), ((7, 'other process'), 46), ((8, 'System'), 1), ((8, 'other process'), 12), ((8, 'our other thread'), 11)]
+  LP 11: 152  [((6, 'other process'), 127), ((7, 'System'), 2), ((7, 'other process'), 23)]
+  LP 10: 9  [((8, 'our worker'), 9)]
+
+window 81.17-94.75 s; our process: 43 threads ran; workers (pinned): 10 on LPs [4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+  our other threads (switch-ins, LPs used), busiest 14: [(9979, 22), (9516, 19), (5311, 14), (5246, 15), (5228, 15), (5224, 14), (5171, 15), (5165, 15), (5159, 17), (5155, 16), (5151, 16), (5140, 16), (5128, 17), (5128, 16)]
+callback tid 47864: ideal LP at its switch-outs {22: 2, 14: 5441}; wake-ups placed 4624
+wake-ups with an LP idle at ready time: 3940, of them ran on an idle LP: 3919; ran on an idle LP in all: 3928 (84.9 %)
+preemptions: 668, of them with no LP idle at ready time: 653
+ready events (AdjustReason, AdjustIncrement): [(('Unwait', '1'), 4620), (('Unwait', '0'), 3), (('None', '0'), 1)]
+callback priority at switch-in, by kind: [(('idle LP', 8), 33), (('idle LP', 9), 3895), (('it had blocked', 8), 7), (('it had blocked', 9), 21), (('preempted', 8), 2), (('preempted', 9), 666)]
+by idle LPs at ready time, kind, landing LP, what it displaced:
+   3857 (83.4%)  an LP idle  idle LP         on other LP             displacing idle              ready->run median 6 us p90 7
+    606 (13.1%)  no LP idle  preempted       on ideal LP             displacing our worker        ready->run median 5 us p90 6
+     62 ( 1.3%)  an LP idle  idle LP         on ideal's SMT sibling  displacing idle              ready->run median 7 us p90 8
+     26 ( 0.6%)  no LP idle  preempted       on ideal's SMT sibling  displacing our other thread  ready->run median 5 us p90 9
+     15 ( 0.3%)  no LP idle  it had blocked  on other LP             displacing our other thread  ready->run median 4 us p90 96
+     14 ( 0.3%)  an LP idle  preempted       on ideal LP             displacing our worker        ready->run median 5 us p90 7
+     10 ( 0.2%)  no LP idle  preempted       on other LP             displacing our worker        ready->run median 6 us p90 7
+      9 ( 0.2%)  no LP idle  idle LP         on other LP             displacing idle              ready->run median 9 us p90 10
+      7 ( 0.2%)  no LP idle  preempted       on ideal's SMT sibling  displacing other process     ready->run median 6 us p90 7
+      5 ( 0.1%)  no LP idle  it had blocked  on other LP             displacing other process     ready->run median 2 us p90 230
+      4 ( 0.1%)  an LP idle  it had blocked  on other LP             displacing other process     ready->run median 2 us p90 2
+      2 ( 0.0%)  an LP idle  it had blocked  on other LP             displacing our other thread  ready->run median 2 us p90 2
+      2 ( 0.0%)  no LP idle  preempted       on other LP             displacing our other thread  ready->run median 6 us p90 6
+      2 ( 0.0%)  no LP idle  preempted       on ideal's SMT sibling  displacing System            ready->run median 6 us p90 6
+      1 ( 0.0%)  an LP idle  preempted       on other LP             displacing our worker        ready->run median 7 us p90 7
+      1 ( 0.0%)  no LP idle  it had blocked  on ideal LP             displacing other process     ready->run median 11 us p90 11
+      1 ( 0.0%)  no LP idle  it had blocked  on ideal's SMT sibling  displacing our other thread  ready->run median 94 us p90 94
+landing LP by kind (top 14): [(('idle LP', 5), 1327), (('idle LP', 7), 1033), (('idle LP', 9), 788), (('preempted', 14), 620), (('idle LP', 23), 345), (('idle LP', 21), 151), (('idle LP', 11), 101), (('idle LP', 15), 62), (('idle LP', 19), 49), (('preempted', 15), 35), (('idle LP', 17), 30), (('idle LP', 13), 17), (('idle LP', 0), 14), (('preempted', 12), 11)]
+preemptions: (callback pri, displaced pri, displaced class): [((9, 8, 'our worker'), 631), ((9, 8, 'our other thread'), 26), ((9, 8, 'other process'), 6), ((8, 8, 'our other thread'), 2), ((9, 7, 'System'), 2), ((9, 6, 'other process'), 1)]
+preemptions although an LP was idle at ready time (idle LPs, landing): [((1, 'ideal LP'), 12), ((1, 'other LP'), 1), ((4, 'ideal LP'), 1), ((9, 'ideal LP'), 1)]
+no LP idle at ready time: (ideal LP's thread at ready time, kind, landing LP), top 14:
+    606  ('our worker pri 8', 'preempted', 14)
+     18  ('other process pri 10', 'preempted', 15)
+      7  ('our worker pri 8', 'preempted', 15)
+      5  ('our worker pri 8', 'it had blocked', 21)
+      5  ('other process pri 9', 'preempted', 12)
+      5  ('other process pri 15', 'preempted', 15)
+      3  ('other process pri 9', 'preempted', 15)
+      3  ('our worker pri 8', 'it had blocked', 11)
+      3  ('our worker pri 8', 'it had blocked', 7)
+      3  ('other process pri 10', 'preempted', 12)
+      2  ('our worker pri 8', 'it had blocked', 19)
+      2  ('our worker pri 8', 'it had blocked', 17)
+      2  ('other process pri 15', 'preempted', 12)
+      2  ('our worker pri 8', 'idle LP', 0)
+no LP idle, preempted: (priority of the ideal LP's thread at ready time, landing LP), top 10: [((8, 14), 606), ((10, 15), 18), ((8, 15), 7), ((15, 15), 6), ((9, 12), 5), ((9, 15), 3), ((10, 12), 3), ((15, 12), 2), ((14, 15), 1), ((9, 13), 1)]
+no LP idle, preempted: (priority, class) displaced on each landing LP (top 5 LPs):
+  LP 14: 606  [((8, 'our worker'), 606)]
+  LP 15: 35  [((6, 'other process'), 1), ((7, 'System'), 2), ((8, 'other process'), 6), ((8, 'our other thread'), 26)]
+  LP 12: 10  [((8, 'our worker'), 10)]
+  LP 13: 2  [((8, 'our other thread'), 2)]

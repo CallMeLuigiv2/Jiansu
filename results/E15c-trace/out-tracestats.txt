@@ -1,0 +1,11 @@
+Number of Processors : 24
+CPU Speed            : 3700 MHz
+OS Version           : 10.00.00.00
+OS Build Number      : 26300
+Clock type           : PerfCounter
+Boot time            : 2026/12/10:05:02:45.5000000
+Native Pointer Size  : 8 (64bit)
+Start time (UTC)     : 2026/12/12:02:38:53.3592394
+End time (UTC)       : 2026/12/12:02:40:31.7788689  (+         0:00:01:38.4196295)
+Total # Lost Buffers : 0
+Total # Lost Events  : 0

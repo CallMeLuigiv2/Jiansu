@@ -13,18 +13,20 @@ The probe. It runs first on any PC, before anything else:
 
 A benchmark app shows the same numbers and lets people share them.
 
-**State (2026-12-11):** step 2 works, as two experiments (`bench/`), measured
+**State (2026-12-12):** step 2 works, as two experiments (`bench/`), measured
 on the first PC. E15a: RAM, GPU memory, PCIe copies, RAM shared between CPU
 and copies, and CPU-GPU hand-off cost. E15c: what that hand-off is made of,
 and five ways to do it. E15c-diag: why E15c's surprises happen (slow tokens,
-logical processor 0, the copy engines, `host_func`). Results:
-`docs/LAB-NOTEBOOK.md`.
+logical processor 0, the copy engines, `host_func`). E15c-trace: a Windows
+kernel trace (run once with administrator rights) that names the causes.
+E15c-hags: the same probes with Windows' hardware GPU scheduling on, and a new
+probe that takes one queue operation apart. Results: `docs/LAB-NOTEBOOK.md`.
 
 | Here | What |
 |---|---|
 | `docs/research/` | How existing tools probe and tune (R10), with its check; short research notes for E15c-diag (`R-diag-*`) |
-| `bench/` | The probes (E15a, E15c, E15c-diag): source, build, how to run them |
-| `tools/` | Rebuilding the GPU kernels; summarising E15c's and E15c-diag's runs; an optional admin-only kernel trace |
+| `bench/` | The probes (E15a, E15c, E15c-diag, E15c-hags): source, build, how to run them |
+| `tools/` | Rebuilding the GPU kernels; summarising the runs (`e15c_diag_tables.py`, `hags_compare.py`, `wait_anatomy_tables.py`); optional admin-only kernel traces (`admin_trace.ps1`, HAGS off; `admin_trace_hags.ps1`, HAGS on) and the scripts that read them (`tools/admin_trace/`) |
 | `results/` | Raw output of every run, one JSON object per line |
 | `docs/LAB-NOTEBOOK.md` | Experiments run with this repository's code |
 | `docs/reviews/` | Reviews of the code by a second model |

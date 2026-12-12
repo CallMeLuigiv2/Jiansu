@@ -1,0 +1,10 @@
+| kind | readied by our submitting thread /s | by the GPU interrupt's DPC /s | other /s |
+| round_trips | 2,691 | 131 | 196 |
+| write_each_submitted | 32,346 | 846 | 138 |
+| kernel_each_submitted | 33,704 | 847 | 149 |
+| kernels_64_batched | 17,464 | 2,114 | 146 |
+| kernels_64_batched_events | 16,552 | 2,747 | 150 |
+| copies_64_batched_d2h_only | 5,457 | 110 | 215 |
+| copies_64_batched_d2h_h2d | 958 | 24,312 | 156 |
+| poll_kernel_trips | 3 | 203 | 224 |
+| write_each_submitted#2 | 30,049 | 1,156 | 117 |

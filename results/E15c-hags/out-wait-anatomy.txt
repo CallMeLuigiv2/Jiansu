@@ -1,0 +1,79 @@
+runs: 3; probe wait-anatomy-3; HwSchMode 2
+
+W1: answer time (CPU writes the value -> CPU sees the GPU's flag) against the delay D before the write
+| D us | answer median us, the six readings (3 runs x 2 passes), sorted | p10 | p90 | LP 0 interrupts per trip | DPCs per trip |
+|---|---|---|---|---|---|
+| 0 | 49.5, 49.9, 50.8, 51.3, 51.9, 52.7 | 48.6 | 56.6 | 2.38 | 4.01 |
+| 5 | 44.9, 47.0, 48.7, 48.9, 56.3, 58.6 | 45.0 | 57.6 | 2.38 | 4.02 |
+| 10 | 39.2, 39.5, 41.2, 42.5, 50.7, 60.4 | 37.5 | 50.4 | 2.43 | 4.01 |
+| 15 | 35.0, 35.0, 35.6, 36.1, 36.1, 38.0 | 34.2 | 40.9 | 2.51 | 4.01 |
+| 20 | 29.8, 30.4, 30.8, 30.9, 34.7, 43.0 | 29.1 | 36.4 | 2.31 | 4.01 |
+| 25 | 25.9, 26.9, 27.1, 28.5, 31.5, 36.6 | 25.7 | 34.0 | 2.29 | 4.01 |
+| 30 | 26.2, 28.0, 28.5, 29.9, 30.2, 32.8 | 26.5 | 34.5 | 2.22 | 4.02 |
+| 35 | 25.8, 28.7, 28.8, 29.0, 29.8, 32.9 | 27.2 | 33.1 | 2.17 | 4.02 |
+| 40 | 30.5, 33.4, 33.7, 33.9, 34.2, 35.4 | 28.7 | 37.4 | 2.25 | 4.02 |
+| 45 | 30.5, 30.9, 31.1, 31.6, 31.8, 36.7 | 28.5 | 36.2 | 2.27 | 4.02 |
+| 50 | 26.7, 29.0, 29.1, 29.5, 30.0, 33.9 | 27.2 | 37.0 | 2.21 | 4.03 |
+| 55 | 27.2, 28.3, 28.8, 29.0, 29.5, 33.3 | 27.2 | 34.0 | 2.15 | 4.02 |
+| 60 | 25.3, 26.7, 28.7, 28.9, 29.7, 33.3 | 27.6 | 34.1 | 2.16 | 4.02 |
+| 65 | 29.3, 32.6, 33.0, 33.2, 33.2, 36.0 | 30.1 | 38.5 | 2.16 | 4.03 |
+| 70 | 28.0, 28.9, 28.9, 29.3, 29.4, 37.6 | 27.5 | 35.5 | 2.17 | 4.03 |
+| 75 | 28.9, 29.3, 32.7, 32.8, 32.8, 33.8 | 28.4 | 37.3 | 2.19 | 4.03 |
+| 80 | 26.5, 29.2, 29.4, 29.5, 32.4, 35.8 | 27.7 | 36.0 | 2.17 | 4.03 |
+| 90 | 29.9, 30.2, 31.7, 32.4, 33.7, 42.2 | 28.7 | 37.7 | 2.15 | 4.04 |
+| 100 | 27.2, 29.0, 29.2, 29.3, 29.4, 30.2 | 27.7 | 34.0 | 2.25 | 4.03 |
+| 120 | 27.6, 30.2, 31.7, 33.6, 33.7, 37.5 | 29.6 | 38.6 | 2.33 | 4.04 |
+| 150 | 28.6, 29.5, 30.2, 31.4, 32.4, 33.7 | 28.0 | 38.0 | 2.28 | 4.09 |
+| 200 | 26.8, 29.7, 29.8, 34.3, 34.6, 34.9 | 29.4 | 38.2 | 2.23 | 4.08 |
+| 250 | 29.8, 31.0, 31.2, 31.3, 41.0, 43.0 | 28.6 | 38.8 | 2.34 | 4.11 |
+| 300 | 28.1, 29.6, 30.4, 34.0, 34.7, 34.8 | 29.1 | 39.0 | 2.29 | 4.10 |
+| 400 | 28.7, 32.2, 32.4, 32.8, 33.2, 37.5 | 29.2 | 40.2 | 2.56 | 4.31 |
+| 500 | 29.0, 30.0, 34.1, 34.6, 34.6, 35.4 | 29.1 | 42.9 | 2.66 | 4.33 |
+| 750 | 29.1, 29.6, 34.9, 35.9, 38.9, 40.9 | 31.6 | 47.8 | 2.65 | 4.26 |
+| 1000 | 34.8, 35.5, 35.6, 36.6, 37.6, 37.9 | 32.3 | 46.4 | 2.98 | 4.39 |
+(rows marked cold, left out: 0)
+
+W2: 64 operations queued, none blocks; time per operation (median of runs)
+| kind | from the flush | from the first enqueue | LP 0 interrupts per op | DPCs per op |
+|---|---|---|---|---|
+| writes_only | 21.1 | 25.1 | 1.29 | 1.98 |
+| satisfied_wait_then_write | 43.2 | 51.4 | 2.57 | 3.98 |
+| satisfied_waits_then_one_write | 21.5 | 25.5 | 1.30 | 2.01 |
+
+W3: trains; when each step shows in host memory, us from the first enqueue call (median of runs);
+gap = median time from the step before (k = tiny kernel, w = stream write, s = satisfied wait then write)
+- writes: enqueue calls 31.2 us in all; LP 0 interrupts per op 1.13, DPCs per op 1.77
+    steps all: shows at [5.6, 24.4, 49.8, 74.6, 99.2, 123.8, 148.6, 173.2]
+    gaps: [None, 18.9, 25.4, 24.5, 24.4, 24.3, 24.3, 24.3]
+    each run, gaps from the third step on: 23.9 to 26.3; LP 0 interrupts per op 1.10 to 1.15, DPCs per op 1.76 to 1.78
+- kernels: enqueue calls 36.0 us in all; LP 0 interrupts per op 0.34, DPCs per op 0.18
+    steps all: shows at [6.9, 11.3, 16.0, 24.4, 40.3, 44.9, 50.7, 55.2]
+    gaps: [None, 4.4, 4.4, 4.4, 4.4, 4.3, 4.3, 4.2]
+    each run, gaps from the third step on: 4.1 to 4.5; LP 0 interrupts per op 0.34 to 0.37, DPCs per op 0.17 to 0.24
+- kernel_write: enqueue calls 32.3 us in all; LP 0 interrupts per op 0.57, DPCs per op 1.00
+    steps all: shows at [7.0, 25.2, 27.7, 50.5, 53.0, 75.5, 78.0, 100.7]
+    gaps: [None, 18.1, 2.5, 22.9, 2.5, 22.7, 2.5, 22.8]
+    each run, gaps from the third step on: 2.5 to 23.3; LP 0 interrupts per op 0.55 to 0.59, DPCs per op 1.00 to 1.02
+- wait_write: enqueue calls 61.5 us in all; LP 0 interrupts per op 2.54, DPCs per op 3.77
+    steps all: shows at [24.8, 75.4, 125.7, 175.5, 225.4, 275.7, 325.8, 376.0]
+    gaps: [None, 50.2, 49.6, 49.5, 49.5, 49.7, 49.8, 50.0]
+    each run, gaps from the third step on: 48.3 to 50.2; LP 0 interrupts per op 2.49 to 2.66, DPCs per op 3.77 to 3.80
+- kernels64: enqueue calls 437.4 us in all; LP 0 interrupts per op 0.34, DPCs per op 0.14
+    steps every 8th and the last: shows at [7.0, 57.8, 115.0, 175.0, 226.1, 285.9, 343.0, 399.0, 448.3]
+    gaps: [None, 4.2, 3.3, 4.3, 4.2, 4.2, 4.2, 4.2, 4.2]
+    each run, gaps from the third step on: 3.0 to 4.5; LP 0 interrupts per op 0.34 to 0.35, DPCs per op 0.13 to 0.15
+- writes (LP 0 kept busy): enqueue calls 31.9 us in all; LP 0 interrupts per op 1.08, DPCs per op 1.76
+    steps all: shows at [5.5, 25.3, 51.8, 77.5, 103.2, 128.9, 154.6, 180.3]
+    gaps: [None, 19.8, 26.0, 25.6, 25.3, 25.4, 25.3, 25.3]
+    each run, gaps from the third step on: 24.4 to 26.6; LP 0 interrupts per op 0.91 to 1.18, DPCs per op 1.75 to 1.76
+- kernel_write (LP 0 kept busy): enqueue calls 33.8 us in all; LP 0 interrupts per op 0.55, DPCs per op 1.00
+    steps all: shows at [7.0, 26.4, 28.9, 53.1, 55.6, 79.6, 82.2, 106.3]
+    gaps: [None, 19.2, 2.5, 24.0, 2.5, 23.9, 2.5, 24.1]
+    each run, gaps from the third step on: 2.5 to 24.7; LP 0 interrupts per op 0.52 to 0.59, DPCs per op 1.00 to 1.00
+
+W2 each run, per op from the flush:
+  writes_only: 21.1 to 22.1
+  satisfied_wait_then_write: 43.1 to 43.6
+  satisfied_waits_then_one_write: 20.6 to 22.0
+
+REF: round trip through a kernel polling host memory, median us per run: [2.0, 2.0, 2.0]
